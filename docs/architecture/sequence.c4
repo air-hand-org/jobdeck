@@ -1,0 +1,52 @@
+views 'sequence' {
+  dynamic view job-execution-sequence {
+    title 'ジョブ実行フロー'
+    variant sequence
+
+    user -> jobdeck.ui.web 'ジョブ実行ボタンを押す'
+    jobdeck.ui.web
+      -> jobdeck.ui.bff 'job実行サービスにリクエストを送信'
+      -> jobdeck.job.api 'アクセストークン付きでジョブ実行リクエストを送信'
+
+    opt '有効な公開鍵をキャッシュしていない場合' {
+      jobdeck.job.api -> jobdeck.auth.api 'JWKSを取得'
+      jobdeck.auth.api -> jobdeck.job.api 'JWKSを返却'
+      jobdeck.job.api -> jobdeck.job.api '公開鍵をキャッシュ'
+    }
+
+    jobdeck.job.api -> jobdeck.job.api '公開鍵でトークンの署名を検証'
+
+    jobdeck.job.api -> jobdeck.job.db 'ジョブ実行ステータス、Outboxイベントを保存'
+    jobdeck.job.api
+      -> jobdeck.ui.bff 'ジョブ実行ステータスを返す'
+      -> jobdeck.ui.web 'ジョブ実行ステータスを描画'
+
+    jobdeck.job.api -> jobdeck.job.db 'Outboxを非同期で確認'
+    opt '実行待ちイベントがある場合' {
+      jobdeck.job.api -> jobdeck.jobRequestEvents '保存したイベントを送信'
+    }
+
+    jobdeck.jobRequestEvents -> jobdeck.worker.worker '実行IDをpush subscriptionで通知'
+
+    jobdeck.worker.worker
+      -> jobdeck.job.api '受信した実行IDが未実行か確認する'
+      -> jobdeck.job.db 'DBを確認'
+    alt {
+      when '実行IDが未実行' {
+        jobdeck.job.api -> jobdeck.job.db '実行中に変更'
+        jobdeck.job.api -> jobdeck.worker.worker '実行可、ジョブ定義を返却'
+        jobdeck.worker.worker
+          -> jobdeck.worker.proxy 'forward-proxy経由でHTTPリクエストを送信'
+          -> jobdeck.demo 'HTTPリクエストを送信 (demo向きの場合)'
+        jobdeck.worker.proxy -> jobdeck.worker.worker 'HTTP結果を返却'
+        jobdeck.worker.worker
+          -> jobdeck.job.api '実行結果を送信'
+          -> jobdeck.job.db 'ジョブ結果を保存'
+        // opt '再実行の条件を満たす場合' {}
+      }
+      else '存在しない、または未実行ではない' {
+        jobdeck.job.api -> jobdeck.worker.worker '実行拒否 (終了)'
+      }
+    }
+  }
+}

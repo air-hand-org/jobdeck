@@ -1,0 +1,163 @@
+specification {
+	deploymentNode environment
+	deploymentNode region
+	deploymentNode managed-service
+	deploymentNode client-browser {
+	  style {
+			shape browser
+		}
+	}
+	deploymentNode public-network {
+	  style {
+		  icon bootstrap:globe
+			color muted
+		}
+	}
+	deploymentNode cloud-run {
+	  style {
+			 icon gcp:cloud-run
+		}
+	}
+	deploymentNode cloud-sql {
+    style {
+    	 icon gcp:cloud-sql
+    }
+	}
+	deploymentNode cloud-run-job {
+	  technology 'Cloud Run Jobs'
+	  style {
+			 icon gcp:cloud-run
+		}
+	}
+	deploymentNode pub-sub {
+	  style {
+			icon gcp:pub-sub
+		}
+	}
+	deploymentNode cloud-sql-proxy {
+	  technology 'cloud-sql-proxy'
+	  style {
+			  icon bootstrap:shield-lock
+		}
+	}
+
+	tag migration
+}
+
+deployment {
+  environment gcp-production '本番環境 airhand-jobdeck' {
+    style {
+      icon gcp:project
+    }
+    region tokyo 'Google Cloud asia-northeast1' {
+      managed-service https-lb 'Regional Load Balancer' {
+        icon gcp:cloud-load-balancing
+      }
+
+      cloud-run ui 'UIサービス' {
+        instanceOf jobdeck.ui.bff
+        cloud-sql-proxy sql-proxy
+        bff -> sql-proxy 'localhostでCloud SQLに接続'
+      }
+      cloud-run-job ui-migrator 'UI DBマイグレーター' {
+        #migration
+        instanceOf jobdeck.ui.db-migrator
+        cloud-sql-proxy sql-proxy
+        db-migrator -> sql-proxy 'localhostでCloud SQLに接続'
+      }
+      cloud-run job 'ジョブ管理サービス' {
+        instanceOf jobdeck.job.api
+        cloud-sql-proxy sql-proxy
+        api -> sql-proxy 'localhostでCloud SQLに接続'
+      }
+      cloud-run-job job-migrator 'Job DBマイグレーター' {
+        #migration
+        instanceOf jobdeck.job.db-migrator
+        cloud-sql-proxy sql-proxy
+        db-migrator -> sql-proxy 'localhostでCloud SQLに接続'
+      }
+      cloud-run auth '認証サービス' {
+        instanceOf jobdeck.auth.api
+        cloud-sql-proxy sql-proxy
+        api -> sql-proxy 'localhostでCloud SQLに接続'
+      }
+      cloud-run-job auth-migrator 'Auth DBマイグレーター' {
+        #migration
+        instanceOf jobdeck.auth.db-migrator
+        cloud-sql-proxy sql-proxy
+        db-migrator -> sql-proxy 'localhostでCloud SQLに接続'
+      }
+      cloud-run worker 'ジョブ実行ワーカー' {
+        instanceOf jobdeck.worker.worker
+        instanceOf jobdeck.worker.proxy
+      }
+      cloud-run demo 'HTTPリクエスト実行先' {
+        instanceOf jobdeck.demo
+      }
+      cloud-sql shared-postgres '共有 PostgreSQL インスタンス' {
+        auth = instanceOf jobdeck.auth.db
+        job = instanceOf jobdeck.job.db
+        ui = instanceOf jobdeck.ui.db
+      }
+      pub-sub job-execution-requested 'jobdeck-execution-requested'
+
+      https-lb -> ui 'https://jobdeck.app.air-hand.com'
+      https-lb -> demo 'https://demo.jobdeck.app.air-hand.com'
+
+      auth-migrator.sql-proxy -> shared-postgres.auth 'マイグレーション'
+      ui-migrator.sql-proxy -> shared-postgres.ui 'マイグレーション'
+      job-migrator.sql-proxy -> shared-postgres.job 'マイグレーション'
+
+      ui.bff -> auth.api 'SSOログイン結果を内部トークンに交換'
+      auth.sql-proxy -> shared-postgres.auth '外部IDと内部IDを紐づけ'
+      ui.sql-proxy -> shared-postgres.ui 'セッションデータなどを保存'
+      ui.bff -> job.api 'ジョブ実行要求'
+      job.sql-proxy -> shared-postgres.job 'ジョブ定義、実行状況などを保存'
+      job.api -> job-execution-requested '実行IDを追加'
+      job-execution-requested -> worker.worker '実行IDをPush subscription'
+      worker.worker -> auth.api 'ワーカー専用内部トークンを取得'
+      worker.worker -> job.api '実行IDのステータスチェック'
+      worker.worker -> worker.proxy 'forward-proxy経由でHTTPリクエスト送信'
+      worker.proxy -> demo 'HTTPリクエスト'
+      worker.worker -> job.api 'リクエスト結果を送信'
+    }
+  }
+  client-browser browser 'ブラウザ' {
+    instanceOf jobdeck.ui.web
+  }
+  public-network internet 'Public Internet'
+
+  browser -> internet 'アクセス'
+  internet -> gcp-production.tokyo.https-lb 'HTTPS'
+}
+
+views '本番環境' {
+  deployment view production {
+    title '構成'
+    include gcp-production.tokyo.*
+    include browser
+    include internet
+    exclude * where tag is #migration
+
+    include gcp-production.tokyo.ui with {
+      navigateTo production-ui-details
+    }
+  }
+
+  deployment view production-db-migration {
+    title '詳細 / DBマイグレーション'
+    group 'マイグレーター' {
+      include gcp-production.tokyo.* where tag is #migration
+      include gcp-production.tokyo.ui-migrator.*,
+              gcp-production.tokyo.auth-migrator.*,
+              gcp-production.tokyo.job-migrator.*
+    }
+    include gcp-production.tokyo.shared-postgres.**
+  }
+
+  deployment view production-ui-details {
+    title '詳細 / UIサービスのDB接続'
+    include gcp-production.tokyo.ui.*
+    include gcp-production.tokyo.shared-postgres.ui
+  }
+}

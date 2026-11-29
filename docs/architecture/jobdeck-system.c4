@@ -1,0 +1,174 @@
+specification {
+  element person {
+    style { shape person }
+  }
+  element system
+  element service {
+    style { shape component }
+  }
+  element microservice {
+    style { shape component }
+  }
+  element api {
+    style { shape component }
+  }
+  element database {
+    style { shape cylinder }
+  }
+  element task {
+    style {
+      shape component
+      color muted
+    }
+  }
+  element worker {
+    style { shape component }
+  }
+  element browser {
+    style { shape browser }
+  }
+  element agent {
+    style { shape agent }
+  }
+  element storage {
+    style { shape storage }
+  }
+  element pubsub {
+    technology 'Google Cloud Pub/Sub'
+    style {
+      shape queue
+      icon gcp:pub-sub
+    }
+  }
+  element external {
+    style {
+      shape rectangle
+      color muted
+    }
+  }
+
+  tag ssoLogin
+  tag jobExecution
+}
+
+model {
+  user = person 'ユーザー'
+
+  external = system '外部サービス' {
+    oauth = external 'OAuth' {
+      technology 'GitHub OAuth'
+      icon tech:github-icon
+    }
+  }
+
+  jobdeck = system 'Jobdeck' {
+    ui = microservice 'UIサービス' {
+      web = browser 'Web UI' {
+        technology 'C# Blazor WebAssembly'
+      }
+      bff = api 'BFF' {
+        technology 'C# ASP .NET CORE'
+      }
+      db = database 'UI DB' {
+        technology 'PostgreSQL'
+      }
+      db-migrator = task 'UI DB マイグレーター' {
+        technology 'C# EntityFramework Core'
+      }
+    }
+    auth = microservice '認証サービス' {
+      api = api 'Auth API' {
+        technology 'Go'
+      }
+      db = database 'Auth DB' {
+        technology 'PostgreSQL'
+      }
+      db-migrator = task 'Auth DB マイグレーター' {
+        technology 'Go Goose'
+      }
+    }
+    job = microservice 'ジョブ管理サービス' {
+      api = api 'Job API' {
+        technology 'Go'
+      }
+      db = database 'Job DB' {
+        technology 'PostgreSQL'
+      }
+      db-migrator = task 'Job DB マイグレーター' {
+        technology 'Go Goose'
+      }
+    }
+    worker = microservice 'ジョブ実行ワーカー' {
+      worker = worker 'Worker' {
+        technology 'Go'
+      }
+      proxy = service 'Forward-Proxy' {
+        technology 'Squid'
+      }
+    }
+
+    demo = service 'HTTPアクセス先デモサービス' {
+      technology 'Go net/http'
+    }
+
+    jobRequestEvents = pubsub 'ジョブ実行リクエストトピック'
+  }
+
+  user -> jobdeck.ui 'ジョブの登録、実行' {
+    #jobExecution
+  }
+  jobdeck.ui -> jobdeck.job 'ジョブの保存、実行要求' {
+    #jobExecution
+  }
+  jobdeck.job -> jobdeck.auth 'JWKS 公開鍵を取得してトークンを検証' {
+    #jobExecution
+  }
+  jobdeck.job -> jobdeck.jobRequestEvents '実行要求イベントを保存' {
+    #jobExecution
+  }
+  jobdeck.jobRequestEvents -> jobdeck.worker 'イベントをpush subscription' {
+    #jobExecution
+  }
+  jobdeck.worker -> jobdeck.demo 'HTTPリクエストを送信' {
+    #jobExecution
+  }
+  jobdeck.worker -> jobdeck.job 'HTTPリクエストの結果を送信' {
+    #jobExecution
+  }
+
+  user -> jobdeck.ui 'ログイン' {
+    #ssoLogin
+  }
+  jobdeck.ui -> external.oauth 'SSOログイン' {
+    #ssoLogin
+  }
+  jobdeck.ui -> jobdeck.auth 'SSOログイン結果から内部トークンに変換して保存' {
+    #ssoLogin
+  }
+}
+
+views {
+  view index {
+    title 'システム全体図'
+    include *
+    include jobdeck.*
+    include external.*
+  }
+
+  view components of jobdeck {
+    title '内部構成'
+    include user
+    include jobdeck.**
+    include external.**
+  }
+
+  view jobExecutionPath of jobdeck {
+    title 'ジョブの実行要求'
+    include * -> * where tag is #jobExecution
+  }
+
+  view ssoLoginPath of jobdeck {
+    title 'SSOログイン'
+    include * -> * where tag is #ssoLogin
+  }
+}
