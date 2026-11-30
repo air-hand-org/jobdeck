@@ -25,7 +25,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: air-hand-org/jobdeck-actions/actions/setup-tools@5d5ae954d815d44bd28dbebd4c920773aed02c8d # v1.7.4
+      - uses: air-hand-org/jobdeck-actions/actions/setup-tools@95437c34420b93dc293ac274f933d220029e35c0 # v1.7.5
 
       - name: Validate the dispatched image promotion
         id: payload
