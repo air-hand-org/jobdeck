@@ -4,8 +4,9 @@ views 'sequence' {
     variant sequence
 
     user -> jobdeck.ui.web 'ジョブ実行ボタンを押す'
+    jobdeck.ui.web -> jobdeck.ui.bff 'csrf-tokenを取得'
     jobdeck.ui.web
-      -> jobdeck.ui.bff 'job実行サービスにリクエストを送信'
+      -> jobdeck.ui.bff 'csrf-tokenを付与して、job実行サービスにリクエストを送信'
       -> jobdeck.job.api 'アクセストークン付きでジョブ実行リクエストを送信'
 
     opt '有効な公開鍵をキャッシュしていない場合' {
