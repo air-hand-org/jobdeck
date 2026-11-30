@@ -297,7 +297,7 @@ resource "google_secret_manager_secret_iam_member" "deployer_version_manager" {
 resource "google_project_iam_member" "runtime_roles" {
   for_each = {
     for pair in flatten([
-      for account, roles in local.local.runtime_sa_roles : [
+      for account, roles in local.runtime_sa_roles : [
         for role in roles : {
           account = account
           role    = role
