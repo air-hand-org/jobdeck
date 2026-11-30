@@ -4,6 +4,7 @@ dotnet = "11.0.100"
 go = "1.27.4"
 grpcurl = "1.9.4"
 node = "26"
+"npm:likec4" = "1.61.1"
 
 powershell = '7.7.0'
 

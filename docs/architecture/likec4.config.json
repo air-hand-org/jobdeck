@@ -1,0 +1,7 @@
+{
+  "name": "jobdeck",
+  "implicitViews": true,
+  "landingPage": {
+    "redirect": true
+  }
+}
