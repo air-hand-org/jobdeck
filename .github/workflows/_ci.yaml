@@ -4,6 +4,11 @@ on:
 permissions: {}
 
 jobs:
+  pages:
+    uses: $/.github/workflows/_pages.yaml
+    permissions:
+      contents: read
+
   infrastructure:
     if: >-
       github.event_name == 'pull_request' &&

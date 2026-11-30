@@ -1,0 +1,36 @@
+name: Build architecture site
+
+on:
+  workflow_call:
+    inputs:
+      upload-artifact:
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      MISE_NO_ENV: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          install: false
+      - name: Install documentation tools
+        run: mise install node npm:likec4
+      - name: Build architecture site
+        env:
+          DOCS_BASE_PATH: /${{ github.event.repository.name }}/
+        run: mise exec node npm:likec4 -- make doc-build
+      - name: Upload Pages archive
+        if: inputs.upload-artifact
+        uses: actions/upload-pages-artifact@5f327015a708106f6f1b7c9a633901af30fe80cb
+        with:
+          path: pages/architecture
