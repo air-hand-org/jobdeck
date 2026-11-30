@@ -49,9 +49,11 @@ locals {
     ])
     "job-worker-client-secret-hash" = toset([
       "auth",
+      "auth_migrator",
     ])
     "test-user-client-secret-hash" = toset([
       "auth",
+      "auth_migrator",
     ])
     # This is retained for an operator to recover the test credential; auth
     # receives only its hash and no runtime service account accesses it.
