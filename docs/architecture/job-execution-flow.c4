@@ -1,4 +1,4 @@
-views 'sequence' {
+views 'システム処理フロー' {
   dynamic view job-execution-sequence {
     title 'ジョブ実行フロー'
     variant sequence

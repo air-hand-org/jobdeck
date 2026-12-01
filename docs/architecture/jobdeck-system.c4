@@ -153,6 +153,7 @@ views {
     include *
     include jobdeck.*
     include external.*
+    exclude development
   }
 
   view components of jobdeck {
