@@ -15,13 +15,13 @@ public sealed class DemoBuilder(
 {
     private readonly string? localAppDirectory = GetLocalAppDirectory(repoRoot, useLocal);
 
-    public EndpointReference Build(int port, NetworkIdentifier networkId)
+    public (EndpointReference Container, EndpointReference Host) Build(int port, NetworkIdentifier networkId)
     {
         var backend = Backend();
         return ReverseProxy(port, backend, networkId);
     }
 
-    private EndpointReference ReverseProxy(int port, EndpointReference backend, NetworkIdentifier networkId)
+    private (EndpointReference Container, EndpointReference Host) ReverseProxy(int port, EndpointReference backend, NetworkIdentifier networkId)
     {
         var yarp = builder.AddYarp("demo")
             .WithExternalHttpEndpoints()
@@ -31,7 +31,8 @@ public sealed class DemoBuilder(
                 yarp.AddRoute(backend);
             })
             ;
-        return yarp.GetEndpoint("https", networkId);
+        return (yarp.GetEndpoint("https", networkId),
+            yarp.GetEndpoint("https", KnownNetworkIdentifiers.LocalhostNetwork));
     }
 
     private EndpointReference Backend()

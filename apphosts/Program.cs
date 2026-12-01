@@ -87,13 +87,12 @@ var jobApiGrpcEndpoint = new JobAPIBuilder(
     )
     ;
 
-const int demoHostPort = 8080;
-var demoContainerEndpoint = new DemoBuilder(
+var (demoContainerEndpoint, demoHostEndpoint) = new DemoBuilder(
     builder: builder,
     imageTag: demoImageTag,
     repoRoot: repoRoot,
     useLocal: useLocal
-).Build(demoHostPort, KnownNetworkIdentifiers.DefaultAspireContainerNetwork);
+).Build(8080, KnownNetworkIdentifiers.DefaultAspireContainerNetwork);
 
 var workerPubsubVerificationToken = Guid.NewGuid().ToString("N");
 
@@ -117,7 +116,7 @@ pubsubWorkerTopic.PushSubscription("job-worker-subscription", workerPushEndpoint
 
 new UiBuilder(
     builder: builder,
-    demoUrl: $"https://localhost:{demoHostPort}/",
+    demoHostEndpoint: demoHostEndpoint,
     jobApiGrpcEndpoint: jobApiGrpcEndpoint,
     authGrpcEndpoint: authGrpcEndpoint,
     postgres: postgres,
