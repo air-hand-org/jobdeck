@@ -1,1 +1,88 @@
+specification {
+  element repository {
+    style {
+      shape bucket
+      icon tech:github-icon
+    }
+  }
+  element workflow {
+    style {
+      shape queue
+      icon tech:github-actions
+    }
+  }
+  element image-registry {
+    style {
+      shape storage
+    }
+  }
+}
+
+model {
+  development = system '開発・リリース基盤' {
+    developer = person '開発者'
+    ai-agent = agent 'AIエージェント' {
+      technology 'Hermes-Agent'
+    }
+    registry = image-registry 'コンテナレジストリ' {
+      technology 'OCI'
+    }
+    job-api-repo = repository 'ジョブ管理APIサービスリポジトリ' {
+      technology 'air-hand-org/jobdeck-job-api'
+    }
+    job-api-repo-wf = workflow 'ジョブ管理APIサービスActions' {
+      technology 'air-hand-org/jobdeck-job-api'
+    }
+    orchestration-repo = repository 'リリース管理リポジトリ' {
+      technology 'air-hand-org/jobdeck'
+    }
+    orchestration-repo-wf = workflow 'リリース管理Actions' {
+      technology 'air-hand-org/jobdeck'
+    }
+  }
+}
+
 // CI/CD view
+views '開発フロー' {
+  dynamic view ci-cd {
+    title 'サービスがリリースされるまでのCI\/CD'
+    variant sequence
+
+    development.developer -> development.job-api-repo 'PR作成'
+    development.job-api-repo -> development.job-api-repo-wf 'CI起動'
+    development.job-api-repo-wf -> development.job-api-repo 'CI結果返却'
+
+    loop 'CIがPASSしなかった場合' {
+      development.developer -> development.job-api-repo 'PR修正'
+      development.job-api-repo -> development.job-api-repo-wf 'CI起動'
+      development.job-api-repo-wf -> development.job-api-repo 'CI結果返却'
+    }
+
+    development.developer -> development.job-api-repo 'マージ'
+    development.job-api-repo -> development.job-api-repo-wf 'リリースフロー起動'
+    development.job-api-repo-wf -> development.job-api-repo 'リリース用PR作成'
+    development.developer -> development.job-api-repo 'リリースPRをマージ'
+    development.job-api-repo -> development.job-api-repo-wf 'デプロイフロー起動'
+    development.job-api-repo-wf -> development.job-api-repo 'タグ、リリース作成'
+    development.job-api-repo-wf -> development.registry 'コンテナイメージをpush'
+    development.job-api-repo-wf -> development.orchestration-repo 'バージョンアップを通知'
+
+    development.orchestration-repo -> development.orchestration-repo-wf 'バージョンアップ用フローを起動'
+    development.orchestration-repo-wf -> development.orchestration-repo 'バージョンアップPRを作成'
+    development.orchestration-repo -> development.orchestration-repo-wf 'CIを起動'
+    development.orchestration-repo-wf -> development.registry 'コンテナイメージをpull'
+    development.orchestration-repo-wf -> development.orchestration-repo 'IaC plan、E2Eテスト結果をレポート'
+
+    loop 'CIがPASSしない場合' {
+      development.developer -> development.orchestration-repo 'PR修正'
+      development.orchestration-repo -> development.orchestration-repo-wf 'CI起動'
+      development.orchestration-repo-wf -> development.orchestration-repo 'CI結果返却'
+    }
+
+    development.orchestration-repo-wf -> development.ai-agent 'レビュー依頼を通知'
+    development.ai-agent -> development.orchestration-repo 'PRにレビューコメントを投稿'
+    development.developer -> development.orchestration-repo 'PRマージ'
+    development.orchestration-repo -> development.orchestration-repo-wf 'CDを起動'
+    development.orchestration-repo-wf -> jobdeck.job.api '本番Cloud Runにデプロイ'
+  }
+}
