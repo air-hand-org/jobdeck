@@ -2,6 +2,8 @@ registry: asia-northeast1-docker.pkg.dev/airhand-jobdeck
 images:
   auth:
     version: 1.4.4
+  auth-migrator:
+    version: 1.4.4
   ui:
     version: 1.7.1
   ui-migrator:
@@ -9,6 +11,8 @@ images:
   demo:
     version: 1.5.0
   job-api:
+    version: 1.2.4
+  job-api-migrator:
     version: 1.2.4
   job-worker:
     version: 1.2.11
