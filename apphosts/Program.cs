@@ -87,7 +87,7 @@ var jobApiGrpcEndpoint = new JobAPIBuilder(
     )
     ;
 
-var (demoContainerEndpoint, demoHostEndpoint) = new DemoBuilder(
+var demoContainerEndpoint = new DemoBuilder(
     builder: builder,
     imageTag: demoImageTag,
     repoRoot: repoRoot,
@@ -116,7 +116,7 @@ pubsubWorkerTopic.PushSubscription("job-worker-subscription", workerPushEndpoint
 
 new UiBuilder(
     builder: builder,
-    demoHostEndpoint: demoHostEndpoint,
+    demoContainerEndpoint: demoContainerEndpoint,
     jobApiGrpcEndpoint: jobApiGrpcEndpoint,
     authGrpcEndpoint: authGrpcEndpoint,
     postgres: postgres,

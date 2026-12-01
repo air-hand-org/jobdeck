@@ -8,7 +8,7 @@ namespace apphosts;
 
 public sealed class UiBuilder(
     IDistributedApplicationBuilder builder,
-    EndpointReference demoHostEndpoint,
+    EndpointReference demoContainerEndpoint,
     EndpointReference jobApiGrpcEndpoint,
     EndpointReference authGrpcEndpoint,
     IResourceBuilder<PostgresServerResource> postgres,
@@ -106,10 +106,9 @@ public sealed class UiBuilder(
             .WithReference(authGrpcEndpoint)
             .WithReference(db)
             .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
-            .WithEnvironment(async context =>
+            .WithEnvironment(context =>
             {
-                context.EnvironmentVariables["DEMO_URL"] = await EndpointHostHelpers.GetUrlWithTargetHostAsync(demoHostEndpoint, context.CancellationToken)
-                    ?? throw new InvalidOperationException("The demo host endpoint has no URL.");
+                context.EnvironmentVariables["DEMO_URL"] = demoContainerEndpoint.Property(EndpointProperty.Url);
                 context.EnvironmentVariables["JOB_API_GRPC_ENDPOINT"] = jobApiGrpcEndpoint.Property(EndpointProperty.Url);
                 context.EnvironmentVariables["AUTH_GRPC_ENDPOINT"] = authGrpcEndpoint.Property(EndpointProperty.Url);
                 context.EnvironmentVariables["ConnectionStrings__Postgres"] = db.Resource.ConnectionStringExpression;
