@@ -9,10 +9,11 @@ namespace e2e.Tests;
 [Collection(nameof(AppFixture))]
 public sealed class ForwardProxyBrowserTest(AppFixture fixture) : BrowserE2ETest(fixture)
 {
-    private async Task<IPage> RequestExecutionAsync(Uri requestUri)
+    private async Task<IPage> RequestExecutionAsync(Func<IPage, Task<string>> getRequestUrl)
     {
         var page = await Context.NewPageAsync();
         await page.GotoAsync(Fixture.Target.UIBaseUri.AbsoluteUri);
+        var requestUrl = await getRequestUrl(page);
         await page.GetByRole(AriaRole.Link, new() { Name = "Login" }).ClickAsync();
 
         var testUserSecret = Environment.GetEnvironmentVariable("E2E_TEST_USER_SECRET");
@@ -31,7 +32,7 @@ public sealed class ForwardProxyBrowserTest(AppFixture fixture) : BrowserE2ETest
 
         var jobName = $"e2e-forward-proxy-{Guid.NewGuid():N}";
         await page.GetByLabel("Name:").FillAsync(jobName);
-        await page.GetByLabel("Request URL:").FillAsync(requestUri.AbsoluteUri);
+        await page.GetByLabel("Request URL:").FillAsync(requestUrl);
         await page.Locator("#method").SelectOptionAsync("Get");
         await page.GetByLabel("Timeout(sec):").FillAsync("5");
         await createButton.ClickAsync();
@@ -45,9 +46,16 @@ public sealed class ForwardProxyBrowserTest(AppFixture fixture) : BrowserE2ETest
     }
 
     [Fact]
-    public async Task CanExecuteAllowedDemoUrlThroughForwardProxy()
+    public async Task CanExecuteDemoUrlShownOnHomePageThroughForwardProxy()
     {
-        var page = await RequestExecutionAsync(new Uri(Fixture.Target.DemoBaseUriFromContainerNetwork, "/200"));
+        var page = await RequestExecutionAsync(async home =>
+        {
+            var demoLink = home.GetByText("Demo URL for job definitions:").GetByRole(AriaRole.Link);
+            var requestUrl = await demoLink.GetAttributeAsync("href");
+            Assert.False(string.IsNullOrWhiteSpace(requestUrl));
+            await Expect(demoLink).ToHaveTextAsync(requestUrl);
+            return requestUrl;
+        });
 
         await Expect(page.GetByText("Succeeded", new() { Exact = true }))
             .ToBeVisibleAsync(new() { Timeout = 30_000 });
@@ -56,7 +64,7 @@ public sealed class ForwardProxyBrowserTest(AppFixture fixture) : BrowserE2ETest
     [Fact]
     public async Task CannotExecuteForbiddenLoopbackUrlThroughForwardProxy()
     {
-        var page = await RequestExecutionAsync(new Uri("http://127.0.0.1/"));
+        var page = await RequestExecutionAsync(_ => Task.FromResult("http://127.0.0.1/"));
 
         await Expect(page.GetByText("Failed", new() { Exact = true }))
             .ToBeVisibleAsync(new() { Timeout = 30_000 });
