@@ -35,6 +35,11 @@ resource "google_cloud_run_v2_service" "ui" {
       }
 
       env {
+        name  = "DEMO_URL"
+        value = "https://${local.public_hosts.demo}/"
+      }
+
+      env {
         name  = "AUTH_GRPC_ENDPOINT"
         value = google_cloud_run_v2_service.auth.uri
       }
