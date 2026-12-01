@@ -8,6 +8,7 @@ namespace apphosts;
 
 public sealed class UiBuilder(
     IDistributedApplicationBuilder builder,
+    EndpointReference demoContainerEndpoint,
     EndpointReference jobApiGrpcEndpoint,
     EndpointReference authGrpcEndpoint,
     IResourceBuilder<PostgresServerResource> postgres,
@@ -107,6 +108,7 @@ public sealed class UiBuilder(
             .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
             .WithEnvironment(context =>
             {
+                context.EnvironmentVariables["DEMO_URL"] = demoContainerEndpoint.Property(EndpointProperty.Url);
                 context.EnvironmentVariables["JOB_API_GRPC_ENDPOINT"] = jobApiGrpcEndpoint.Property(EndpointProperty.Url);
                 context.EnvironmentVariables["AUTH_GRPC_ENDPOINT"] = authGrpcEndpoint.Property(EndpointProperty.Url);
                 context.EnvironmentVariables["ConnectionStrings__Postgres"] = db.Resource.ConnectionStringExpression;
