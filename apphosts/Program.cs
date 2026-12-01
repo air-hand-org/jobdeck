@@ -116,6 +116,7 @@ pubsubWorkerTopic.PushSubscription("job-worker-subscription", workerPushEndpoint
 
 new UiBuilder(
     builder: builder,
+    demoContainerEndpoint: demoContainerEndpoint,
     jobApiGrpcEndpoint: jobApiGrpcEndpoint,
     authGrpcEndpoint: authGrpcEndpoint,
     postgres: postgres,
