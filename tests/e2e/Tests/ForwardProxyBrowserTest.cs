@@ -9,7 +9,7 @@ namespace e2e.Tests;
 [Collection(nameof(AppFixture))]
 public sealed class ForwardProxyBrowserTest(AppFixture fixture) : BrowserE2ETest(fixture)
 {
-    private async Task<IPage> RequestExecutionAsync(Func<IPage, Task<string>> getRequestUrl)
+    private async Task AssertExecutionAsync(Func<IPage, Task<string>> getRequestUrl, string expectedResult)
     {
         var page = await Context.NewPageAsync();
         await page.GotoAsync(Fixture.Target.UIBaseUri.AbsoluteUri);
@@ -37,36 +37,58 @@ public sealed class ForwardProxyBrowserTest(AppFixture fixture) : BrowserE2ETest
         await page.GetByLabel("Timeout(sec):").FillAsync("5");
         await createButton.ClickAsync();
 
-        var jobRow = page.Locator("tr").Filter(new() { HasText = jobName });
-        await Expect(jobRow).ToBeVisibleAsync();
-        await jobRow.GetByRole(AriaRole.Link, new() { Name = "Executions" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Request to run the job" }).ClickAsync();
+        var jobRow = page.GetByRole(AriaRole.Row).Filter(new() { HasText = jobName });
+        Uri? deleteUri = null;
+        var executionPassed = false;
+        try
+        {
+            await Expect(jobRow).ToBeVisibleAsync();
+            var editPath = await jobRow.GetByRole(AriaRole.Link, new() { Name = "Edit", Exact = true }).GetAttributeAsync("href");
+            Assert.NotNull(editPath);
+            Assert.EndsWith("/edit", editPath);
+            deleteUri = new Uri(Fixture.Target.UIBaseUri, editPath[..^"/edit".Length] + "/delete");
 
-        return page;
+            await jobRow.GetByRole(AriaRole.Link, new() { Name = "Executions" }).ClickAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Request to run the job" }).ClickAsync();
+            await Expect(page.GetByText(expectedResult, new() { Exact = true }))
+                .ToBeVisibleAsync(new() { Timeout = 30_000 });
+            executionPassed = true;
+        }
+        finally
+        {
+            if (deleteUri is not null)
+            {
+                try
+                {
+                    await page.GotoAsync(deleteUri.AbsoluteUri);
+                    await page.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync();
+                    await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Jobs list" })).ToBeVisibleAsync();
+                    await Expect(jobRow).ToHaveCountAsync(0);
+                }
+                catch (Exception) when (!executionPassed)
+                {
+                    TestContext.Current.AddWarning("Could not clean up the job after an execution test failure.");
+                }
+            }
+        }
     }
 
     [Fact]
     public async Task CanExecuteDemoUrlShownOnHomePageThroughForwardProxy()
     {
-        var page = await RequestExecutionAsync(async home =>
+        await AssertExecutionAsync(async home =>
         {
             var demoLink = home.GetByText("Demo URL for job definitions:").GetByRole(AriaRole.Link);
             var requestUrl = await demoLink.GetAttributeAsync("href");
             Assert.False(string.IsNullOrWhiteSpace(requestUrl));
             await Expect(demoLink).ToHaveTextAsync(requestUrl);
             return requestUrl;
-        });
-
-        await Expect(page.GetByText("Succeeded", new() { Exact = true }))
-            .ToBeVisibleAsync(new() { Timeout = 30_000 });
+        }, "Succeeded");
     }
 
     [Fact]
     public async Task CannotExecuteForbiddenLoopbackUrlThroughForwardProxy()
     {
-        var page = await RequestExecutionAsync(_ => Task.FromResult("http://127.0.0.1/"));
-
-        await Expect(page.GetByText("Failed", new() { Exact = true }))
-            .ToBeVisibleAsync(new() { Timeout = 30_000 });
+        await AssertExecutionAsync(_ => Task.FromResult("http://127.0.0.1/"), "Failed");
     }
 }
