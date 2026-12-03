@@ -35,19 +35,17 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    defaults:
-      run:
-        working-directory: tests/production-e2e
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '26'
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts
-      - run: npx --no-install playwright install --with-deps chromium
+      - uses: air-hand-org/jobdeck-actions/actions/setup-tools@95437c34420b93dc293ac274f933d220029e35c0 # v1.7.5
+        env:
+          MISE_NO_ENV: '1'
+      - name: Build E2E suite
+        run: make cs-build
+      - name: Install Chromium
+        run: pwsh tests/e2e/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         id: auth
         with:
@@ -62,10 +60,6 @@ jobs:
           ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           PROJECT_ID: ${{ vars.E2E_PROJECT_ID }}
           TRACE_BUCKET: ${{ vars.E2E_TRACE_BUCKET }}
-          UI_ORIGIN: ${{ vars.E2E_UI_ORIGIN }}
-        run: |
-          unset DEBUG PWDEBUG NODE_DEBUG NODE_DEBUG_NATIVE
-          ulimit -c 0
-          # Fail closed: only fixed runner outcomes can reach public logs.
-          set -o pipefail
-          node run.mjs 2>&1 | awk '/^Authenticated jobs list: (setup failed|attempt [12]: (passed|failed|trace unavailable))$/'
+          E2E_UI_BASE_URL: ${{ vars.E2E_UI_ORIGIN }}
+          E2E_DEMO_BASE_URL: ${{ vars.E2E_DEMO_ORIGIN }}
+        run: bash .github/scripts/production-e2e.sh

@@ -32,8 +32,8 @@ public abstract class BrowserE2ETest(AppFixture fixture) : BrowserTest
             await Context.Tracing.StopAsync(new()
             {
                 Path = Path.Combine(
-                    Environment.CurrentDirectory,
-                    "playwright-traces",
+                    Environment.GetEnvironmentVariable("E2E_TRACE_DIRECTORY")
+                        ?? Path.Combine(Environment.CurrentDirectory, "playwright-traces"),
                     $"{WithTestNameAttribute.CurrentClassName}.{WithTestNameAttribute.CurrentTestName}.zip"
                 ),
             });

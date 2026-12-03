@@ -37,7 +37,6 @@ resource "google_iam_workload_identity_pool_provider" "production_e2e" {
     "assertion.repository_owner_id == '139471655'",
     "assertion.ref == 'refs/heads/main'",
     "assertion.event_name == 'push'",
-    "assertion.workflow_ref == 'air-hand-org/jobdeck/.github/workflows/deploy.yaml@refs/heads/main'",
     "assertion.environment == '${local.production_e2e_environment}'",
   ])
 
@@ -102,6 +101,7 @@ resource "github_actions_environment_variable" "production_e2e" {
     E2E_SERVICE_ACCOUNT            = google_service_account.production_e2e.email
     E2E_TRACE_BUCKET               = google_storage_bucket.production_e2e_traces.name
     E2E_UI_ORIGIN                  = "https://${trimsuffix(var.app_dns_name, ".")}"
+    E2E_DEMO_ORIGIN                = "https://demo.${trimsuffix(var.app_dns_name, ".")}"
   }
 
   repository    = local.production_e2e_repository
