@@ -14,6 +14,9 @@ concurrency:
 
 jobs:
   infrastructure:
+    # Temporary: run only E2E on the #376 squash commit.
+    if: >-
+      ${{ !startsWith(github.event.head_commit.message, 'fix(ci): preserve the runner umask for production E2E (#376)') }}
     uses: $/.github/workflows/_infrastructure-changes.yaml
     with:
       command: apply
@@ -27,7 +30,10 @@ jobs:
 
   production-e2e:
     needs: infrastructure
-    if: ${{ needs.infrastructure.outputs.app-applied == 'true' }}
+    if: >-
+      ${{ !cancelled() && (needs.infrastructure.outputs.app-applied == 'true' ||
+        (needs.infrastructure.result == 'skipped' &&
+          startsWith(github.event.head_commit.message, 'fix(ci): preserve the runner umask for production E2E (#376)'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production-e2e
