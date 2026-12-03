@@ -30,19 +30,11 @@ if E2E_TEST_USER_SECRET="$secret" E2E_TRACE_DIRECTORY="$work/traces" \
 fi
 
 printf '%s\n' 'Production E2E: failed'
-destination="${GITHUB_RUN_ID:?}/${GITHUB_RUN_ATTEMPT:?}/${work##*/}"
-upload_failed=false
-for file in "$work/test.log" "$work"/traces/*.zip; do
-    [[ -f $file ]] || continue
-    # gcloud storage cp with an object path requires list permission.
-    if ! curl --disable --fail --silent --max-time 60 --output /dev/null \
-        --header @- --header 'Content-Type: application/octet-stream' --data-binary "@$file" \
-        "https://storage.googleapis.com/upload/storage/v1/b/${TRACE_BUCKET:?}/o?uploadType=media&name=$destination/${file##*/}&ifGenerationMatch=0" \
-        <<< "Authorization: Bearer $(<"$work/access-token")"; then
-        upload_failed=true
-    fi
-done
-if [[ $upload_failed == true ]]; then
+# A bucket-root destination uses the local filename without a destination listing.
+archive="$work/${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}-${work##*/}.tar.gz"
+if ! tar -czf "$archive" -C "$work" test.log traces 2>/dev/null ||
+    ! CLOUDSDK_STORAGE_PARALLEL_COMPOSITE_UPLOAD_ENABLED=False \
+        cloud storage cp --if-generation-match=0 "$archive" "gs://${TRACE_BUCKET:?}/" >/dev/null; then
     printf '%s\n' 'Production E2E: diagnostics upload incomplete'
 fi
 exit 1
