@@ -1,22 +1,5 @@
 locals {
-  production_e2e_repository  = "jobdeck"
   production_e2e_environment = "production-e2e"
-}
-
-resource "github_repository_environment" "production_e2e" {
-  repository  = local.production_e2e_repository
-  environment = local.production_e2e_environment
-
-  deployment_branch_policy {
-    protected_branches     = false
-    custom_branch_policies = true
-  }
-}
-
-resource "github_repository_environment_deployment_policy" "production_e2e_main" {
-  repository     = local.production_e2e_repository
-  environment    = github_repository_environment.production_e2e.environment
-  branch_pattern = "main"
 }
 
 resource "google_iam_workload_identity_pool" "production_e2e" {
@@ -94,8 +77,9 @@ resource "google_storage_bucket_iam_member" "production_e2e_upload" {
   member = "serviceAccount:${google_service_account.production_e2e.email}"
 }
 
-resource "github_actions_environment_variable" "production_e2e" {
-  for_each = {
+output "production_e2e_environment_variables" {
+  description = "Values to configure manually in the jobdeck production-e2e GitHub Environment."
+  value = {
     E2E_PROJECT_ID                 = var.project_id
     E2E_WORKLOAD_IDENTITY_PROVIDER = google_iam_workload_identity_pool_provider.production_e2e.name
     E2E_SERVICE_ACCOUNT            = google_service_account.production_e2e.email
@@ -103,9 +87,4 @@ resource "github_actions_environment_variable" "production_e2e" {
     E2E_UI_ORIGIN                  = "https://${trimsuffix(var.app_dns_name, ".")}"
     E2E_DEMO_ORIGIN                = "https://demo.${trimsuffix(var.app_dns_name, ".")}"
   }
-
-  repository    = local.production_e2e_repository
-  environment   = github_repository_environment.production_e2e.environment
-  variable_name = each.key
-  value         = each.value
 }
