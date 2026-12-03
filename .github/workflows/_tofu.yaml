@@ -2,6 +2,10 @@ name: OpenTofu
 
 on:
   workflow_call:
+    outputs:
+      applied:
+        description: Whether the Apply step actually succeeded.
+        value: ${{ jobs.tofu.outputs.applied }}
     inputs:
       root:
         description: OpenTofu root under iac/
@@ -26,6 +30,8 @@ jobs:
   tofu:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
+    outputs:
+      applied: ${{ steps.apply.outcome == 'success' }}
     env:
       TOFU_ROOT: ${{ inputs.root }}
       TOFU_ENVIRONMENT: ${{ inputs.environment }}
@@ -101,6 +107,7 @@ jobs:
           pull_request_number="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" --paginate --jq '[.[] | select(.merged_at != null)] | first | .number // empty')"
           echo "number=${pull_request_number}" >> "$GITHUB_OUTPUT"
       - name: Apply
+        id: apply
         if: ${{ inputs.command == 'apply' }}
         env:
           # tfcmt uses the workflow token to post to the associated PR;

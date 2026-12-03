@@ -23,3 +23,49 @@ jobs:
       id-token: write
       issues: write
       pull-requests: write
+
+
+  production-e2e:
+    needs: infrastructure
+    # Deliberately disabled until an operator verifies the isolated rollout.
+    if: ${{ false && needs.infrastructure.outputs.app-applied == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production-e2e
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: tests/production-e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps chromium
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        id: auth
+        with:
+          workload_identity_provider: ${{ vars.E2E_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.E2E_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 900s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Check authenticated jobs list
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          PROJECT_ID: ${{ vars.E2E_PROJECT_ID }}
+          TRACE_BUCKET: ${{ vars.E2E_TRACE_BUCKET }}
+          UI_ORIGIN: ${{ vars.E2E_UI_ORIGIN }}
+        run: |
+          unset DEBUG PWDEBUG NODE_DEBUG NODE_DEBUG_NATIVE
+          ulimit -c 0
+          # Fail closed: only fixed runner outcomes can reach public logs.
+          set -o pipefail
+          node run.mjs 2>&1 | awk '/^Authenticated jobs list: (setup failed|attempt [12]: (passed|failed|trace unavailable))$/'

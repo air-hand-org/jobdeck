@@ -1,5 +1,9 @@
 on:
   workflow_call:
+    outputs:
+      app-applied:
+        description: Whether the production app apply completed successfully.
+        value: ${{ jobs.app.outputs.applied }}
     inputs:
       command:
         description: OpenTofu command to run for affected roots.
