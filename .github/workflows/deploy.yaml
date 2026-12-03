@@ -58,4 +58,4 @@ jobs:
           TRACE_BUCKET: ${{ vars.E2E_TRACE_BUCKET }}
           E2E_UI_BASE_URL: ${{ vars.E2E_UI_ORIGIN }}
           E2E_DEMO_BASE_URL: ${{ vars.E2E_DEMO_ORIGIN }}
-        run: bash .github/scripts/production-e2e.sh
+        run: bash tests/e2e/run-production-e2e.sh

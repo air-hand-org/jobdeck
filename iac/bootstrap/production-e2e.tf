@@ -18,7 +18,6 @@ resource "google_iam_workload_identity_pool_provider" "production_e2e" {
   attribute_condition = join(" && ", [
     "assertion.repository_id == '1266171549'",
     "assertion.repository_owner_id == '139471655'",
-    "assertion.ref == 'refs/heads/main'",
     "assertion.event_name == 'push'",
     "assertion.environment == '${local.production_e2e_environment}'",
   ])
@@ -40,8 +39,6 @@ resource "google_service_account_iam_member" "production_e2e_wif" {
   service_account_id = google_service_account.production_e2e.name
   role               = "roles/iam.workloadIdentityUser"
   member             = "principal://iam.googleapis.com/${google_iam_workload_identity_pool.production_e2e.name}/subject/repo:air-hand-org/jobdeck:environment:${local.production_e2e_environment}"
-
-  depends_on = [google_iam_workload_identity_pool_provider.production_e2e]
 }
 
 resource "google_secret_manager_secret_iam_member" "production_e2e" {
