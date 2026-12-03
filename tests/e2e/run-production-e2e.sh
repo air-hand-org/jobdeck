@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 set +x
-umask 077
 ulimit -c 0
 unset DEBUG PWDEBUG NODE_DEBUG NODE_DEBUG_NATIVE USE_LOCAL
 

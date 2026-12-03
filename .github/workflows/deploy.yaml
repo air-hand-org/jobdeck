@@ -27,7 +27,7 @@ jobs:
 
   production-e2e:
     needs: infrastructure
-    if: ${{ needs.infrastructure.outputs.app-applied == 'true' }}
+    # Temporarily allow E2E after successful infrastructure checks even when Apply is skipped.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production-e2e
