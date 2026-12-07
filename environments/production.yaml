@@ -5,9 +5,9 @@ images:
   auth-migrator:
     version: 1.4.5
   ui:
-    version: 1.8.1
+    version: 1.8.2
   ui-migrator:
-    version: 1.8.1
+    version: 1.8.2
   demo:
     version: 1.5.0
   job-api:
