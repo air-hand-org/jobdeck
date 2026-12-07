@@ -11,3 +11,9 @@ resource "google_project_iam_member" "hermes_log_reader" {
   role    = "roles/logging.viewer"
   member  = google_service_account.hermes_log_reader.member
 }
+
+resource "google_storage_bucket_iam_member" "hermes_trace_reader" {
+  bucket = google_storage_bucket.production_e2e_traces.name
+  role   = "roles/storage.objectViewer"
+  member = google_service_account.hermes_log_reader.member
+}
