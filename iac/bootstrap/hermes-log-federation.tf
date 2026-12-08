@@ -1,25 +1,7 @@
-variable "hermes_log_federation" {
-  description = "Verified public CA certificates for Hermes X.509 federation. Null disables federated impersonation of hermes-agent."
-  type = object({
-    root_ca_pem         = string
-    intermediate_ca_pem = string
-  })
-  default  = null
-  nullable = true
-
-  validation {
-    condition = var.hermes_log_federation == null ? true : (
-      alltrue([
-        for pem in [var.hermes_log_federation.root_ca_pem, var.hermes_log_federation.intermediate_ca_pem] :
-        can(regex("^-----BEGIN CERTIFICATE-----[\\r\\n]+[A-Za-z0-9+/=\\r\\n]+-----END CERTIFICATE-----$", trimspace(pem)))
-      ])
-    )
-    error_message = "Supply one PEM certificate per CA."
-  }
-}
-
 locals {
-  hermes_log_federation_enabled = var.hermes_log_federation != null
+  hermes_root_ca_path           = "${path.module}/certs/hermes/root_ca.crt"
+  hermes_intermediate_ca_path   = "${path.module}/certs/hermes/intermediate_ca.crt"
+  hermes_log_federation_enabled = fileexists(local.hermes_root_ca_path) && fileexists(local.hermes_intermediate_ca_path)
   hermes_spiffe_id              = "spiffe://home.lan/hermes"
 }
 
@@ -46,11 +28,21 @@ resource "google_iam_workload_identity_pool_provider" "hermes_x509" {
   x509 {
     trust_store {
       trust_anchors {
-        pem_certificate = trimspace(var.hermes_log_federation.root_ca_pem)
+        pem_certificate = local.hermes_log_federation_enabled ? trimspace(file(local.hermes_root_ca_path)) : null
       }
       intermediate_cas {
-        pem_certificate = trimspace(var.hermes_log_federation.intermediate_ca_pem)
+        pem_certificate = local.hermes_log_federation_enabled ? trimspace(file(local.hermes_intermediate_ca_path)) : null
       }
+    }
+  }
+
+  lifecycle {
+    precondition {
+      condition = alltrue([
+        for path in [local.hermes_root_ca_path, local.hermes_intermediate_ca_path] :
+        can(regex("^-----BEGIN CERTIFICATE-----[\\r\\n]+[A-Za-z0-9+/=\\r\\n]+-----END CERTIFICATE-----$", trimspace(file(path))))
+      ])
+      error_message = "Supply exactly one PEM certificate per Hermes CA file, without private keys or other material."
     }
   }
 }

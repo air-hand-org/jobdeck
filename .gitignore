@@ -17,6 +17,9 @@ playwright-traces
 *.tfvars
 *.tfvars.json
 
+# Operator-supplied Hermes CA certificates; keep out of public Git history.
+/iac/bootstrap/certs/hermes/
+
 # SOPS-encrypted secret sources are versioned. Never stage plaintext input.
 iac/secrets/*.yaml
 !iac/secrets/*.enc.yaml
