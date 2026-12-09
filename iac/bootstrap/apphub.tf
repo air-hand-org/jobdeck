@@ -1,15 +1,9 @@
-resource "google_project_service" "apphub" {
-  project            = var.project_id
-  service            = "apphub.googleapis.com"
-  disable_on_destroy = false
-}
-
 resource "google_apphub_boundary" "jobdeck" {
   project  = var.project_id
   location = "global"
   crm_node = "projects/${data.google_project.current.number}"
 
-  depends_on = [google_project_service.apphub]
+  depends_on = [google_project_service.required["apphub.googleapis.com"]]
 }
 
 resource "google_apphub_application" "jobdeck" {

@@ -1,5 +1,6 @@
 locals {
   required_services = toset([
+    "apphub.googleapis.com",
     "artifactregistry.googleapis.com",
     "certificatemanager.googleapis.com",
     "cloudkms.googleapis.com",
