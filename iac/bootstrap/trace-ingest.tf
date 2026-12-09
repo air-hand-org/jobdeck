@@ -1,15 +1,3 @@
-resource "google_project_service" "telemetry" {
-  project            = var.project_id
-  service            = "telemetry.googleapis.com"
-  disable_on_destroy = false
-}
-
-resource "google_project_service" "observability" {
-  project            = var.project_id
-  service            = "observability.googleapis.com"
-  disable_on_destroy = false
-}
-
 resource "google_observability_bucket" "trace" {
   project   = var.project_id
   location  = var.region
@@ -19,7 +7,7 @@ resource "google_observability_bucket" "trace" {
     prevent_destroy = true
   }
 
-  depends_on = [google_project_service.observability]
+  depends_on = [google_project_service.required["observability.googleapis.com"]]
 }
 
 resource "google_project_iam_member" "trace_writer" {
@@ -29,5 +17,5 @@ resource "google_project_iam_member" "trace_writer" {
   role    = "roles/telemetry.writer"
   member  = google_service_account.runtime[each.key].member
 
-  depends_on = [google_project_service.telemetry, google_observability_bucket.trace]
+  depends_on = [google_project_service.required["telemetry.googleapis.com"], google_observability_bucket.trace]
 }
