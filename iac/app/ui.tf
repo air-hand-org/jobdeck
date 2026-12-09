@@ -28,10 +28,20 @@ resource "google_cloud_run_v2_service" "ui" {
     containers {
       name       = "ui"
       image      = local.images.ui
-      depends_on = ["postgres"]
+      depends_on = ["postgres", "otel-collector"]
 
       ports {
         container_port = 8080
+      }
+
+      env {
+        name  = "OTEL_EXPORTER_OTLP_ENDPOINT"
+        value = local.otel_collector_endpoint
+      }
+
+      env {
+        name  = "OTEL_EXPORTER_OTLP_PROTOCOL"
+        value = "grpc"
       }
 
       env {
@@ -100,6 +110,36 @@ resource "google_cloud_run_v2_service" "ui" {
         http_get {
           path = "/health/live"
           port = 8080
+        }
+        failure_threshold = 10
+        period_seconds    = 3
+        timeout_seconds   = 1
+      }
+    }
+
+    containers {
+      name  = "otel-collector"
+      image = local.otel_collector_image
+      args  = ["--config=env:OTEL_COLLECTOR_CONFIG"]
+
+      env {
+        name  = "OTEL_COLLECTOR_CONFIG"
+        value = local.otel_collector_config
+      }
+
+      env {
+        name  = "GOOGLE_CLOUD_PROJECT"
+        value = var.project_id
+      }
+
+      resources {
+        limits = { cpu = "1", memory = "256Mi" }
+      }
+
+      startup_probe {
+        http_get {
+          path = "/"
+          port = 13133
         }
         failure_threshold = 10
         period_seconds    = 3
