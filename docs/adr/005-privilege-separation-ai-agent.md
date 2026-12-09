@@ -50,6 +50,7 @@ C4Deployment
 
     Deployment_Node(agent_host, "Agent Host", "Physical Machine") {
         Container(hermes, "Hermes-agent", "AI Agent")
+        Agent(agent, "AI")
     }
 
     System_Ext(github, "GitHub")
