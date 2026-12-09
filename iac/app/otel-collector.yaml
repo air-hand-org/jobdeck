@@ -22,12 +22,10 @@ processors:
           - keep_keys(attributes, ["service.name"])
       - context: span
         statements:
-          # Classify the UI callback by exact path, without exporting the path or query.
-          - set(name, "auth.github.callback") where resource.attributes["service.name"] == "jobdeck-ui" and kind == SPAN_KIND_SERVER and (attributes["http.route"] == "/account/github/callback/login" or attributes["url.path"] == "/account/github/callback/login")
+          # Strip the first question mark and everything after it from span names.
+          - replace_pattern(name, "(?s)[?].*", "")
           - keep_keys(attributes, ["http.response.status_code", "http.status_code", "rpc.grpc.status_code"])
           - set(status.message, "")
-          # Preserve known trial operation names, not URLs, SQL, or arbitrary names.
-          - set(name, "request") where not IsMatch(name, "^(auth[.](external|login|github[.]callback)|/?jobdeck[.]auth[.]v1[.]AuthService/ExchangeExternalToken|GET|POST)$")
   resource/cloud_run:
     attributes:
       - key: gcp.project_id
