@@ -7,9 +7,27 @@ const fixture = (eventName = 'pull_request') => {
   const context = { eventName, repo: { owner: 'air-hand-org', repo: 'jobdeck' }, serverUrl: 'https://github.com', runId: 123, payload: { pull_request: structuredClone(pr), action: 'created', issue: { number: 293, pull_request: {} }, comment: { body: '/review', user: { login: 'writer' } } } };
   let permission = { permission: 'write' };
   const github = { rest: { pulls: { get: async () => ({ data: pr }) }, repos: { getCollaboratorPermissionLevel: async () => ({ data: permission }) } } };
+  let mergeQueueEntry = null;
+  github.graphql = async (_query, variables) => {
+    assert.equal(eventName, 'pull_request');
+    assert.deepEqual(variables, { owner: context.repo.owner, repo: context.repo.repo, number: pr.number });
+    return { repository: { pullRequest: { mergeQueueEntry } } };
+  };
   const run = () => prepare({ github, context });
-  return { pr, context, run, setPermission: (value) => { permission = value; } };
+  return { pr, context, run, setPermission: (value) => { permission = value; }, enqueue: () => { mergeQueueEntry = { id: 'queued' }; } };
 };
+
+test('automatic requests skip queued PRs even without auto-merge', async () => {
+  const f = fixture();
+  f.enqueue();
+  assert.equal(await f.run(), null);
+});
+
+test('manual requests still accept queued PRs', async () => {
+  const f = fixture('issue_comment');
+  f.enqueue();
+  assert.equal(await f.run(), true);
+});
 
 test('automatic requests require a current eligible tested head', async () => {
   assert.ok(await fixture().run());

@@ -33,5 +33,19 @@ module.exports = async ({ github, context }) => {
   )) {
     return null;
   }
+  if (context.eventName === 'pull_request') {
+    const { repository } = await github.graphql(`
+      query ReviewMergeQueueEntry($owner: String!, $repo: String!, $number: Int!) {
+        repository(owner: $owner, name: $repo) {
+          pullRequest(number: $number) {
+            mergeQueueEntry { id }
+          }
+        }
+      }
+    `, { ...context.repo, number });
+    if (repository?.pullRequest?.mergeQueueEntry !== null) {
+      return null;
+    }
+  }
   return true;
 };
