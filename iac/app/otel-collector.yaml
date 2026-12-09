@@ -22,10 +22,10 @@ processors:
           - keep_keys(attributes, ["service.name"])
       - context: span
         statements:
+          # Strip the first question mark and everything after it from span names.
+          - replace_pattern(name, "(?s)[?].*", "")
           - keep_keys(attributes, ["http.response.status_code", "http.status_code", "rpc.grpc.status_code"])
           - set(status.message, "")
-          # Preserve known trial operation names, not URLs, SQL, or arbitrary names.
-          - set(name, "request") where not IsMatch(name, "^(auth[.](external|login)|/?jobdeck[.]auth[.]v1[.]AuthService/ExchangeExternalToken|GET|POST)$")
   resource/cloud_run:
     attributes:
       - key: gcp.project_id
