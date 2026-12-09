@@ -240,11 +240,28 @@ resource "google_cloud_run_v2_service" "job_api" {
     containers {
       name       = "job-api"
       image      = local.images.job_api
-      depends_on = ["postgres"]
+      depends_on = ["postgres", "otel-collector"]
 
       ports {
         container_port = 9090
         name           = "h2c"
+      }
+
+      env {
+        name  = "OTEL_EXPORTER_OTLP_ENDPOINT"
+        value = local.otel_collector_endpoint
+      }
+
+      # Apply the ratio to remote parents too; do not let upstream sampling
+      # decisions turn this trial into always-on tracing.
+      env {
+        name  = "OTEL_TRACES_SAMPLER"
+        value = "traceidratio"
+      }
+
+      env {
+        name  = "OTEL_TRACES_SAMPLER_ARG"
+        value = "0.10"
       }
 
       env {
@@ -292,6 +309,36 @@ resource "google_cloud_run_v2_service" "job_api" {
           port = 9090
         }
         failure_threshold = 30
+        period_seconds    = 3
+        timeout_seconds   = 1
+      }
+    }
+
+    containers {
+      name  = "otel-collector"
+      image = local.otel_collector_image
+      args  = ["--config=env:OTEL_COLLECTOR_CONFIG"]
+
+      env {
+        name  = "OTEL_COLLECTOR_CONFIG"
+        value = local.otel_collector_config
+      }
+
+      env {
+        name  = "GOOGLE_CLOUD_PROJECT"
+        value = var.project_id
+      }
+
+      resources {
+        limits = { cpu = "1", memory = "256Mi" }
+      }
+
+      startup_probe {
+        http_get {
+          path = "/"
+          port = 13133
+        }
+        failure_threshold = 10
         period_seconds    = 3
         timeout_seconds   = 1
       }
