@@ -26,9 +26,18 @@ flowchart TD
 
     A --> B --> C --> D --> E --> F --> G
 
-    %% 承認が入るステップのスタイル変更
+    %% 承認の補足
+    A -.- N1["レビュー: 変更内容"]
+    C -.- N2["レビュー: リリース内容"]
+    F -.- N3["レビュー: テスト結果、IaC diff、デプロイ順序"]
+
+    %% スタイル変更
     classDef approval fill:#d9770620,stroke:#d97706,stroke-width:2px
     class A,C,F approval
+
+    classDef note fill:transparent,stroke:gray,stroke-dasharray:4 4
+    class N1,N2,N3 note
+    
 ```
 
 ## 検討した代替案
