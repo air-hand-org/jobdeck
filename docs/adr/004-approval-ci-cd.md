@@ -16,24 +16,23 @@ PRマージのみで、各工程を進められるようにした。
 
 ```mermaid
 flowchart TD
-    A["各サービスリポジトリのPR — 承認・マージ"]
+    A["各サービスリポジトリのPR作成"]
+    N1["レビュー: 変更内容"]
+    M1["マージ"]
     B["リリース用PR 作成"]
-    C["リリース用PR — 承認・マージ"]
-    D["コンテナイメージなどの成果物ビルド"]
-    E["本番デプロイ用PR作成 / ブラウザテスト / Iac Plan"]
-    F["本番デプロイ用PR — 承認・マージ"]
-    G["本番デプロイ"]
+    N2["レビュー: リリース内容"]
+    M2["マージ"]
+    C["コンテナイメージなどの成果物ビルド"]
+    D["本番デプロイ用PR作成 / ブラウザテスト / Iac Plan"]
+    N3["レビュー: テスト結果、IaC diff、デプロイ順序"]
+    M3["マージ"]
+    E["本番デプロイ"]
 
-    A --> B --> C --> D --> E --> F --> G
-
-    %% 承認の補足
-    A -.- N1["レビュー: 変更内容"]
-    C -.- N2["レビュー: リリース内容"]
-    F -.- N3["レビュー: テスト結果、IaC diff、デプロイ順序"]
+    A --> N1 --> M1 --> B --> N2 --> M2 --> C --> D --> N3 --> M3 --> E
 
     %% スタイル変更
     classDef approval fill:#d9770620,stroke:#d97706,stroke-width:2px
-    class A,C,F approval
+    class M1,M2,M3 approval
 
     classDef note fill:transparent,stroke:gray,stroke-dasharray:4 4
     class N1,N2,N3 note
