@@ -19,14 +19,14 @@ Accepted
 
 ```mermaid
 flowchart LR
-    H(["👤 Human"])
+    H(["👤 air-hand"])
 
-    subgraph PC["Personal PC"]
-        C["Browser / CLI"]
+    subgraph PC["個人PC"]
+        C["ブラウザ / CLI"]
     end
 
-    subgraph HOST["Agent Host"]
-        A["🤖 Hermes-agent"]
+    subgraph HOST["AIエージェント専用環境"]
+        A["🤖 hermes-agent"]
     end
 
     G["GitHub"]
@@ -38,27 +38,6 @@ flowchart LR
     style PC fill:transparent,stroke:gray,stroke-dasharray:5 5
     style HOST fill:transparent,stroke:gray,stroke-dasharray:5 5
 ```
-```mermaid
-C4Deployment
-    title Privilege Separation between Human and AI Agent
-
-    Person(human, "Human")
-
-    Deployment_Node(pc, "Personal PC", "Physical Machine") {
-        Container(client, "GitHub Client", "Browser / CLI")
-    }
-
-    Deployment_Node(agent_host, "Agent Host", "Physical Machine") {
-        Container(hermes, "Hermes-agent", "AI Agent")
-        Agent(agent, "AI")
-    }
-
-    System_Ext(github, "GitHub")
-
-    Rel(human, client, "Uses")
-    Rel(client, github, "air-hand", "User Account")
-    Rel(hermes, github, "air-hand-agent", "GitHub App")
-`````
 
 ## 検討した代替案
 なし
