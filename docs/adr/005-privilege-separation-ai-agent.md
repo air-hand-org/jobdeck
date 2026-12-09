@@ -17,6 +17,48 @@ Accepted
 - 外部サービスの権限は可能な限りエージェント専用のものを使う
   - 例として、GitHubの権限は開発者自身のPATではなく、GitHub Appを使うようにする
 
+```mermaid
+flowchart LR
+    H(["👤 Human"])
+
+    subgraph PC["Personal PC"]
+        C["Browser / CLI"]
+    end
+
+    subgraph HOST["Agent Host"]
+        A["🤖 Hermes-agent"]
+    end
+
+    G["GitHub"]
+
+    H --> C
+    C -->|"User: air-hand"| G
+    A -->|"GitHub App: air-hand-agent"| G
+
+    style PC fill:transparent,stroke:gray,stroke-dasharray:5 5
+    style HOST fill:transparent,stroke:gray,stroke-dasharray:5 5
+```
+```mermaid
+C4Deployment
+    title Privilege Separation between Human and AI Agent
+
+    Person(human, "Human")
+
+    Deployment_Node(pc, "Personal PC", "Physical Machine") {
+        Container(client, "GitHub Client", "Browser / CLI")
+    }
+
+    Deployment_Node(agent_host, "Agent Host", "Physical Machine") {
+        Container(hermes, "Hermes-agent", "AI Agent")
+    }
+
+    System_Ext(github, "GitHub")
+
+    Rel(human, client, "Uses")
+    Rel(client, github, "air-hand", "User Account")
+    Rel(hermes, github, "air-hand-agent", "GitHub App")
+`````
+
 ## 検討した代替案
 なし
 
