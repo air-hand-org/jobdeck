@@ -10,10 +10,12 @@ locals {
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
     "monitoring.googleapis.com",
+    "observability.googleapis.com",
     "pubsub.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
     "sts.googleapis.com",
+    "telemetry.googleapis.com",
     "cloudscheduler.googleapis.com",
     "sqladmin.googleapis.com",
   ])
