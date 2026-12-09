@@ -15,6 +15,6 @@ images:
   job-api-migrator:
     version: 1.2.7
   job-worker:
-    version: 1.2.12
+    version: 1.2.13
   forward-proxy:
-    version: 1.2.12
+    version: 1.2.13
