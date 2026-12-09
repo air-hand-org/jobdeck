@@ -1,5 +1,4 @@
 module.exports = async ({ github, context }) => {
-  let number;
   if (context.eventName === 'issue_comment') {
     if (context.payload.action !== 'created' || !context.payload.issue?.pull_request ||
         context.payload.comment?.body !== '/review') {
@@ -12,40 +11,37 @@ module.exports = async ({ github, context }) => {
     if (!['write', 'maintain', 'admin'].includes(access.permission) && !access.user?.permissions?.push) {
       return null;
     }
-    number = context.payload.issue.number;
-  } else if (context.eventName === 'pull_request') {
-    const eventPr = context.payload.pull_request;
-    if (eventPr?.head.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`) {
-      return null;
-    }
-    number = eventPr.number;
-  } else {
+    await github.rest.pulls.get({ ...context.repo, pull_number: context.payload.issue.number });
+    return true;
+  }
+  if (context.eventName !== 'pull_request') {
     return null;
   }
-  const { data: pr } = await github.rest.pulls.get({
-    ...context.repo,
-    pull_number: number,
-  });
-  if (context.eventName === 'pull_request' && (
-    pr.state !== 'open' || pr.merged || pr.draft || pr.auto_merge !== null ||
-    pr.head.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}` ||
-    pr.head.sha !== context.payload.pull_request.head.sha
-  )) {
+  const eventPr = context.payload.pull_request;
+  const repositoryName = `${context.repo.owner}/${context.repo.repo}`;
+  if (eventPr?.head.repo?.full_name !== repositoryName) {
     return null;
   }
-  if (context.eventName === 'pull_request') {
-    const { repository } = await github.graphql(`
-      query ReviewMergeQueueEntry($owner: String!, $repo: String!, $number: Int!) {
-        repository(owner: $owner, name: $repo) {
-          pullRequest(number: $number) {
-            mergeQueueEntry { id }
-          }
+  const { repository } = await github.graphql(`
+    query ReviewEligibility($owner: String!, $repo: String!, $number: Int!) {
+      repository(owner: $owner, name: $repo) {
+        pullRequest(number: $number) {
+          state
+          merged
+          isDraft
+          autoMergeRequest { enabledAt }
+          headRepository { nameWithOwner }
+          headRefOid
+          mergeQueueEntry { id }
         }
       }
-    `, { ...context.repo, number });
-    if (repository?.pullRequest?.mergeQueueEntry !== null) {
-      return null;
     }
+  `, { ...context.repo, number: eventPr.number });
+  const pr = repository?.pullRequest;
+  if (!pr || pr.state !== 'OPEN' || pr.merged || pr.isDraft ||
+      pr.autoMergeRequest !== null || pr.mergeQueueEntry !== null ||
+      pr.headRepository?.nameWithOwner !== repositoryName || pr.headRefOid !== eventPr.head.sha) {
+    return null;
   }
   return true;
 };
