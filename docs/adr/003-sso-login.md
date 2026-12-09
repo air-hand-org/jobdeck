@@ -24,7 +24,7 @@ Accepted
 
 ### Pros
 - GitHub Appで、ローカル環境、本番環境ともにコールバックを設定できる
-- GitHubのuser.loginであれば、publicであるため、非公開情報を保持する必要がない
+- GitHubの公開ユーザーIDを外部Identityとして利用できるため、メールアドレスなどの非公開情報を保持する必要がない
 
 ### Cons
 - GitHubアカウントが必要
