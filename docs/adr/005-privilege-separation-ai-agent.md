@@ -55,8 +55,8 @@ flowchart LR
   - リスクを許容できる範囲の権限のみを付与する
 - 新たに用意する場合、隔離環境の運用コストが増える
   - 個人PC上のファイルアクセスや外部サービスへの確実な権限制限が目的なので許容する
-- GitHub Appを使ったhermes-agentの公式プラグインやツールがなく、対応するための追加実装・保守が必要になる
-  - [gh-app](https://github.com/air-hand-org/gh-app) CLIを用いて対応している
+- 外部サービスや既存ツールによってはエージェント専用の認証方式を利用するための追加実装が必要となる
+  - GitHub App認証については [gh-app](https://github.com/air-hand-org/gh-app) で対応した
 
 ## 実装後に判明したこと
 なし
