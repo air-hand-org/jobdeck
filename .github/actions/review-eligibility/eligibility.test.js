@@ -6,10 +6,36 @@ const fixture = (eventName = 'pull_request') => {
   const pr = { number: 293, state: 'open', merged: false, draft: false, auto_merge: null, head: { sha: 'tested', repo: { full_name: 'air-hand-org/jobdeck' } } };
   const context = { eventName, repo: { owner: 'air-hand-org', repo: 'jobdeck' }, serverUrl: 'https://github.com', runId: 123, payload: { pull_request: structuredClone(pr), action: 'created', issue: { number: 293, pull_request: {} }, comment: { body: '/review', user: { login: 'writer' } } } };
   let permission = { permission: 'write' };
-  const github = { rest: { pulls: { get: async () => ({ data: pr }) }, repos: { getCollaboratorPermissionLevel: async () => ({ data: permission }) } } };
+  const github = { rest: { pulls: { get: async () => { assert.equal(eventName, 'issue_comment'); return { data: pr }; } }, repos: { getCollaboratorPermissionLevel: async () => ({ data: permission }) } } };
+  let mergeQueueEntry = null;
+  github.graphql = async (_query, variables) => {
+    assert.equal(eventName, 'pull_request');
+    assert.deepEqual(variables, { owner: context.repo.owner, repo: context.repo.repo, number: pr.number });
+    return { repository: { pullRequest: {
+      state: pr.state.toUpperCase(),
+      merged: pr.merged,
+      isDraft: pr.draft,
+      autoMergeRequest: pr.auto_merge,
+      headRepository: { nameWithOwner: pr.head.repo.full_name },
+      headRefOid: pr.head.sha,
+      mergeQueueEntry,
+    } } };
+  };
   const run = () => prepare({ github, context });
-  return { pr, context, run, setPermission: (value) => { permission = value; } };
+  return { pr, context, run, setPermission: (value) => { permission = value; }, enqueue: () => { mergeQueueEntry = { id: 'queued' }; } };
 };
+
+test('automatic requests skip queued PRs even without auto-merge', async () => {
+  const f = fixture();
+  f.enqueue();
+  assert.equal(await f.run(), null);
+});
+
+test('manual requests still accept queued PRs', async () => {
+  const f = fixture('issue_comment');
+  f.enqueue();
+  assert.equal(await f.run(), true);
+});
 
 test('automatic requests require a current eligible tested head', async () => {
   assert.ok(await fixture().run());
