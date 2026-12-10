@@ -26,8 +26,7 @@ data "google_apphub_discovered_service" "jobdeck" {
       name => "//run.googleapis.com/projects/${var.project_id}/locations/${var.region}/services/${name}"
     },
     {
-      jobdeck-https              = "//compute.googleapis.com/projects/${var.project_id}/regions/${var.region}/forwardingRules/jobdeck-https"
-      jobdeck-public-certificate = "//certificatemanager.googleapis.com/projects/${var.project_id}/locations/${var.region}/certificates/jobdeck-public"
+      jobdeck-https = "//compute.googleapis.com/projects/${var.project_id}/regions/${var.region}/forwardingRules/jobdeck-https"
     },
   )
 
