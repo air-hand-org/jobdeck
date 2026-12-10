@@ -20,11 +20,20 @@ resource "google_apphub_application" "jobdeck" {
 }
 
 data "google_apphub_discovered_service" "jobdeck" {
-  for_each = toset(["jobdeck-ui", "jobdeck-auth"])
+  for_each = merge(
+    {
+      for name in ["jobdeck-ui", "jobdeck-auth", "jobdeck-job-api", "jobdeck-job-worker", "jobdeck-demo"] :
+      name => "//run.googleapis.com/projects/${var.project_id}/locations/${var.region}/services/${name}"
+    },
+    {
+      jobdeck-https              = "//compute.googleapis.com/projects/${var.project_id}/regions/${var.region}/forwardingRules/jobdeck-https"
+      jobdeck-public-certificate = "//certificatemanager.googleapis.com/projects/${var.project_id}/locations/${var.region}/certificates/jobdeck-public"
+    },
+  )
 
   project     = var.project_id
   location    = var.region
-  service_uri = "//run.googleapis.com/projects/${var.project_id}/locations/${var.region}/services/${each.key}"
+  service_uri = each.value
 
   depends_on = [google_apphub_boundary.jobdeck]
 }
