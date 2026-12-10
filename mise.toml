@@ -12,8 +12,6 @@ powershell = '7.7.0'
 # set GITHUB_PACKAGES_TOKEN that has read:packages classic token in .env.local
 _.file = ".env.local"
 
-GOPRIVATE = { default = "github.com/air-hand-org/api-contracts" }
-
 GITHUB_ACTOR = {
     default = '''{{ exec(command="gh auth status --hostname github.com --json hosts --jq '.hosts[][] | select(.active) | .login'") }}''',
 }
