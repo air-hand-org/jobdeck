@@ -13,10 +13,13 @@
 
 - make
 - docker
+- gh
 - mise https://mise.jdx.dev/getting-started.html
 - aqua https://aquaproj.github.io/docs/install
 
 ツール類は可能な限りmise, aquaで指定バージョンをインストールできるようにしています。
+
+ghについてはgh auth loginでログインしておく必要があります。
 
 ## セットアップ
 
