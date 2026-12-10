@@ -1,9 +1,19 @@
 # JobDeck
 
-JobDeck is a local-first job execution playground.
+JobDeckはローカルファーストなHTTPジョブ実行環境です。
 
-The current milestone focuses on running the full stack locally with Aspire, including the UI, BFF/API, worker, and PostgreSQL dependencies.
+AspireでUI、API、Worker、RDB、Queueなどの依存関係を起動して動作確認ができるようになっています。
+
+また、公開環境として https://jobdeck.app.air-hand.com/ をGCPで構築しています。
 
 ## Development
 
-See [Local Development](docs/local-development.md) for setup and local run instructions.
+ローカル環境のセットアップについては [Local Development](docs/local-development.md) をご確認ください。
+
+## ADR
+
+主要な設計判断は [Architecture Decision Record](docs/adr) に記載しています。
+
+## System Architecture & Sequence
+
+システム設計図、主要処理のシーケンスは https://air-hand-org.github.io/jobdeck で公開しています。
