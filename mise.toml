@@ -6,7 +6,7 @@ grpcurl = "1.9.4"
 node = "26"
 "npm:likec4" = "1.61.1"
 
-powershell = '7.7.0'
+powershell = '7.7.1'
 
 [env]
 # set GITHUB_PACKAGES_TOKEN that has read:packages classic token in .env.local
