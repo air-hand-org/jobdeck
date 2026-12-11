@@ -52,8 +52,12 @@ locals {
   ]]
 }
 
-# Keep the existing state address and dashboard ID for saved links.
-resource "google_monitoring_dashboard" "observability_trial" {
+moved {
+  from = google_monitoring_dashboard.observability_trial
+  to   = google_monitoring_dashboard.production_apm
+}
+
+resource "google_monitoring_dashboard" "production_apm" {
   project = var.project_id
   dashboard_json = jsonencode({
     displayName = "JobDeck — Production APM"
