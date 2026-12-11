@@ -31,16 +31,9 @@ resource "google_cloud_run_v2_service" "job_worker" {
         value = local.otel_collector_endpoint
       }
 
-      # Apply the ratio to remote parents too; do not let upstream sampling
-      # decisions turn this trial into always-on tracing.
       env {
         name  = "OTEL_TRACES_SAMPLER"
-        value = "traceidratio"
-      }
-
-      env {
-        name  = "OTEL_TRACES_SAMPLER_ARG"
-        value = "0.10"
+        value = "always_on"
       }
 
       env {

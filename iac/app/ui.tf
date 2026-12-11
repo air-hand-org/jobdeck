@@ -45,6 +45,11 @@ resource "google_cloud_run_v2_service" "ui" {
       }
 
       env {
+        name  = "OTEL_TRACES_SAMPLER"
+        value = "always_on"
+      }
+
+      env {
         name  = "DEMO_URL"
         value = "https://${local.public_hosts.demo}/"
       }
