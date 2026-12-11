@@ -78,6 +78,11 @@ resource "google_cloud_run_v2_service" "auth" {
       }
 
       env {
+        name  = "OTEL_TRACES_SAMPLER"
+        value = "parentbased_always_on"
+      }
+
+      env {
         name  = "AUTH_JWT_KEY_ID"
         value = "jobdeck-auth-1"
       }
@@ -252,11 +257,10 @@ resource "google_cloud_run_v2_service" "job_api" {
         value = local.otel_collector_endpoint
       }
 
-      # Apply the ratio to remote parents too; do not let upstream sampling
-      # decisions turn this trial into always-on tracing.
+      # Apply the 10% ratio only to roots; child spans follow their parent.
       env {
         name  = "OTEL_TRACES_SAMPLER"
-        value = "traceidratio"
+        value = "parentbased_traceidratio"
       }
 
       env {
