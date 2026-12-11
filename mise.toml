@@ -1,7 +1,7 @@
 [tools]
 aspire = "13.6.5"
 dotnet = "11.0.101"
-go = "1.27.4"
+go = "1.27.5"
 grpcurl = "1.9.4"
 node = "26"
 "npm:likec4" = "1.61.1"
