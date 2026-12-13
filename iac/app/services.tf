@@ -79,7 +79,7 @@ resource "google_cloud_run_v2_service" "auth" {
 
       env {
         name  = "OTEL_TRACES_SAMPLER"
-        value = "parentbased_always_on"
+        value = "always_on"
       }
 
       env {
@@ -257,15 +257,9 @@ resource "google_cloud_run_v2_service" "job_api" {
         value = local.otel_collector_endpoint
       }
 
-      # Apply the 10% ratio only to roots; child spans follow their parent.
       env {
         name  = "OTEL_TRACES_SAMPLER"
-        value = "parentbased_traceidratio"
-      }
-
-      env {
-        name  = "OTEL_TRACES_SAMPLER_ARG"
-        value = "0.10"
+        value = "always_on"
       }
 
       env {

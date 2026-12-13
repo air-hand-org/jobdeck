@@ -26,6 +26,14 @@ processors:
           - replace_pattern(name, "(?s)[?].*", "")
           - keep_keys(attributes, ["http.response.status_code", "http.status_code", "rpc.grpc.status_code"])
           - set(status.message, "")
+          # Ignore upstream sampling state on the exported copy; keep trace and parent IDs.
+          - set(trace_state, "")
+  probabilistic_sampler:
+    # Run after sanitization, which also removes the sampling.priority override.
+    # All sidecars must use the same seed to keep or drop the same trace IDs.
+    mode: hash_seed
+    hash_seed: 0
+    sampling_percentage: 10
   resource/cloud_run:
     attributes:
       - key: gcp.project_id
@@ -54,7 +62,7 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, filter/drop_events, transform/sanitize, resource/cloud_run, batch]
+      processors: [memory_limiter, filter/drop_events, transform/sanitize, probabilistic_sampler, resource/cloud_run, batch]
       exporters: [otlp_grpc/traces]
     # The existing UI SDK also sends metrics when OTLP is configured. Drop them locally.
     metrics/discard:
