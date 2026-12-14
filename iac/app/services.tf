@@ -168,7 +168,7 @@ resource "google_cloud_run_v2_service" "auth" {
       }
 
       resources {
-        limits = { cpu = "1", memory = "256Mi" }
+        limits = { cpu = "250m", memory = "256Mi" }
       }
 
       startup_probe {
@@ -185,6 +185,10 @@ resource "google_cloud_run_v2_service" "auth" {
     containers {
       name  = "postgres"
       image = local.postgres_image
+
+      resources {
+        limits = { cpu = "500m", memory = "256Mi" }
+      }
 
       env {
         name  = "POSTGRES_DB"
@@ -328,7 +332,7 @@ resource "google_cloud_run_v2_service" "job_api" {
       }
 
       resources {
-        limits = { cpu = "1", memory = "256Mi" }
+        limits = { cpu = "250m", memory = "256Mi" }
       }
 
       startup_probe {
@@ -345,6 +349,10 @@ resource "google_cloud_run_v2_service" "job_api" {
     containers {
       name  = "postgres"
       image = local.postgres_image
+
+      resources {
+        limits = { cpu = "500m", memory = "256Mi" }
+      }
 
       env {
         name  = "POSTGRES_DB"

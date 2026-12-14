@@ -83,7 +83,7 @@ resource "google_cloud_run_v2_service" "job_worker" {
       }
 
       resources {
-        limits = { cpu = "1", memory = "256Mi" }
+        limits = { cpu = "250m", memory = "256Mi" }
       }
 
       startup_probe {
