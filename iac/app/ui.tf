@@ -138,7 +138,7 @@ resource "google_cloud_run_v2_service" "ui" {
       }
 
       resources {
-        limits = { cpu = "1", memory = "256Mi" }
+        limits = { cpu = "500m", memory = "256Mi" }
       }
 
       startup_probe {
