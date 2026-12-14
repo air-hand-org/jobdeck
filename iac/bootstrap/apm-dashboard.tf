@@ -4,6 +4,7 @@ locals {
     { title = "Auth", name = "jobdeck-auth" },
     { title = "Job API", name = "jobdeck-job-api" },
     { title = "Worker", name = "jobdeck-job-worker" },
+    { title = "Demo", name = "jobdeck-demo" },
   ]
   apm_rows = concat([{
     title = "Service overview"
