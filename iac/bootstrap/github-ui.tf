@@ -42,6 +42,28 @@ resource "github_branch_default" "ui_default" {
   branch     = github_branch.ui_main.branch
 }
 
+resource "github_repository_pages" "ui" {
+  repository = github_repository.ui.name
+  build_type = "workflow"
+}
+
+resource "github_repository_environment" "ui_pages" {
+  repository          = github_repository.ui.name
+  environment         = "github-pages"
+  prevent_self_review = false
+
+  deployment_branch_policy {
+    protected_branches     = false
+    custom_branch_policies = true
+  }
+}
+
+resource "github_repository_environment_deployment_policy" "ui_pages_main" {
+  repository     = github_repository.ui.name
+  environment    = github_repository_environment.ui_pages.environment
+  branch_pattern = "main"
+}
+
 resource "github_repository_ruleset" "ui_main" {
   repository  = github_repository.ui.name
   name        = "main"
