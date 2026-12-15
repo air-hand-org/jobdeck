@@ -47,6 +47,7 @@ GITHUB_PACKAGES_TOKEN=<your-classic-PAT>
 
 ```sh
 make clone-service-repo
+(cd services/ui && mise exec -- make setup)
 USE_LOCAL=true make run
 ```
 

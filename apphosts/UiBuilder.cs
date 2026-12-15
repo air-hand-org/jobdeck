@@ -3,6 +3,7 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
+using Microsoft.Extensions.Configuration;
 
 namespace apphosts;
 
@@ -24,7 +25,10 @@ public sealed class UiBuilder(
     public IResourceBuilder<YarpResource> Build()
     {
         var db = postgres.ProvisionDB("ui");
-        var migrator = Migrator(db);
+
+        IResourceBuilder<IResource> migrator = localProjectPath is null
+            ? ConfigureMigrator(builder.AddContainer("ui-db-migrator", "ghcr.io/air-hand-org/jobdeck-ui-migrator", imageTag), db)
+            : ConfigureMigrator(LocalMigrator(localProjectPath), db);
 
         var backend = localProjectPath is null
             ? ContainerBackend(db, migrator)
@@ -122,26 +126,22 @@ public sealed class UiBuilder(
             .WithHttpHealthCheck("/health/ready");
     }
 
-    private IResourceBuilder<ContainerResource> Migrator(
-        PostgresDBResource db
-    )
+    private IResourceBuilder<ExecutableResource> LocalMigrator(string projectPath)
     {
-        var migrator = localProjectPath is null ?
-            builder.AddContainer(
-                name: "ui-db-migrator",
-                image: "ghcr.io/air-hand-org/jobdeck-ui-migrator",
-                tag: imageTag
-            )
-            :
-            builder.AddDockerfile(
-                name: "ui-db-migrator",
-                contextPath: Path.GetFullPath(Path.Combine(repoRoot, "services", "ui")),
-                stage: "migrator"
-            )
-            .WithBuildSecret("github_packages_token", builder.AddParameterFromConfiguration("github-packages-token", "GITHUB_PACKAGES_TOKEN", secret: true))
-            .WithBuildArg("GITHUB_ACTOR", builder.AddParameterFromConfiguration("github-actor", "GITHUB_ACTOR"))
-            ;
+        var uiRoot = Path.Combine(repoRoot, "services", "ui");
+        if (builder.Configuration.GetValue<bool>("USE_PREBUILT_UI_MIGRATOR"))
+        {
+            var bundle = Path.Combine(Path.GetDirectoryName(projectPath)!, "bin", "migrator");
+            return builder.AddExecutable("ui-db-migrator", bundle, uiRoot);
+        }
 
+        return builder.AddExecutable("ui-db-migrator", "mise", uiRoot,
+            "exec", "--", "dotnet", "ef", "database", "update", "--project", projectPath);
+    }
+
+    private static IResourceBuilder<T> ConfigureMigrator<T>(IResourceBuilder<T> migrator, PostgresDBResource db)
+        where T : IResource, IResourceWithEnvironment, IResourceWithWaitSupport
+    {
         return migrator
             .WithReference(db.DB)
             .WithEnvironment("MIGRATOR_EXECUTE", "true")

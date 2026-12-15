@@ -162,6 +162,8 @@ jobs:
         run: mise exec -- make cs-test
         env:
           USE_LOCAL: 'true'
+          # services-build just produced the linux-x64 EF bundle on this runner.
+          USE_PREBUILT_UI_MIGRATOR: 'true'
           GH_TOKEN: ${{ steps.service-source-token.outputs.token }}
       - name: Diagnose runner capacity after local E2E
         if: ${{ always() && runner.debug == '1' && steps.local-source-test.outcome != 'skipped' }}
