@@ -92,8 +92,8 @@ resource "google_cloud_run_v2_service" "job_worker" {
           path = "/"
           port = 13133
         }
-        failure_threshold = 10
-        period_seconds    = 3
+        failure_threshold = 30
+        period_seconds    = 1
         timeout_seconds   = 1
       }
     }

@@ -30,8 +30,8 @@ resource "google_cloud_run_v2_service" "demo" {
           path = "/healthz"
           port = 8080
         }
-        failure_threshold = 10
-        period_seconds    = 3
+        failure_threshold = 30
+        period_seconds    = 1
         timeout_seconds   = 1
       }
     }
@@ -146,8 +146,8 @@ resource "google_cloud_run_v2_service" "auth" {
         grpc {
           port = 8080
         }
-        failure_threshold = 30
-        period_seconds    = 3
+        failure_threshold = 90
+        period_seconds    = 1
         timeout_seconds   = 1
       }
     }
@@ -177,8 +177,8 @@ resource "google_cloud_run_v2_service" "auth" {
           path = "/"
           port = 13133
         }
-        failure_threshold = 10
-        period_seconds    = 3
+        failure_threshold = 30
+        period_seconds    = 1
         timeout_seconds   = 1
       }
     }
@@ -312,8 +312,8 @@ resource "google_cloud_run_v2_service" "job_api" {
         grpc {
           port = 9090
         }
-        failure_threshold = 30
-        period_seconds    = 3
+        failure_threshold = 90
+        period_seconds    = 1
         timeout_seconds   = 1
       }
     }
@@ -343,8 +343,8 @@ resource "google_cloud_run_v2_service" "job_api" {
           path = "/"
           port = 13133
         }
-        failure_threshold = 10
-        period_seconds    = 3
+        failure_threshold = 30
+        period_seconds    = 1
         timeout_seconds   = 1
       }
     }
