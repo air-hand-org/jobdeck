@@ -46,7 +46,7 @@ func parseFlags() config {
 	return cfg
 }
 
-func mainLogic(ctx context.Context, logger *slog.Logger) error {
+func mainLogic(ctx context.Context) error {
 	postgreConnString, found := os.LookupEnv("POSTGRESDB_URI")
 	if !found {
 		return fmt.Errorf("POSTGRESDB_URI is required")
@@ -77,7 +77,7 @@ func main() {
 	defer cancel()
 
 	logger := slog.Default()
-	if err := mainLogic(signalCtx, logger); err != nil {
+	if err := mainLogic(signalCtx); err != nil {
 		logger.Error("error occured", "error", err)
 		os.Exit(1)
 	}
