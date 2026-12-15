@@ -14,7 +14,7 @@ resource "google_cloud_run_v2_job" "job_migrator" {
   name     = "job-db-migrator"
   location = var.region
 
-  run_execution_token = "t-${random_id.job_migration.hex}"
+  deletion_protection = false
 
   template {
     template {
@@ -41,7 +41,7 @@ resource "google_cloud_run_v2_job" "job_migrator" {
             "postgresql://",
             google_sql_user.migrate_users["job_api"].name,
             "@",
-            "localhost:5431/", // FIXME
+            "localhost:5432/",
             google_sql_database.job.name,
           ])
         }
@@ -60,12 +60,16 @@ resource "google_cloud_run_v2_job" "job_migrator" {
           "--lazy-refresh",
           "--private-ip",
           "--port", "5432",
+          "--health-check",
+          "--http-address=0.0.0.0",
+          "--http-port=9090",
           "${var.project_id}:${var.region}:${google_sql_database_instance.shared.name}",
         ]
 
         startup_probe {
-          tcp_socket {
-            port = 5432
+          http_get {
+            path = "/readiness"
+            port = 9090
           }
           failure_threshold = 30
           period_seconds    = 1
@@ -73,5 +77,18 @@ resource "google_cloud_run_v2_job" "job_migrator" {
         }
       }
     }
+  }
+}
+
+resource "terraform_data" "job_migration" {
+  triggers_replace = random_id.job_migration.hex
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      gcloud run jobs execute ${google_cloud_run_v2_job.job_migrator.name} \
+        --project=${var.project_id} \
+        --region=${var.region} \
+        --wait
+    EOT
   }
 }
