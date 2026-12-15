@@ -16,8 +16,6 @@ resource "google_cloud_run_v2_job" "job_migrator" {
 
   deletion_protection = false
 
-  run_execution_token = "t-${random_id.job_migration.hex}"
-
   template {
     template {
       service_account = local.runtime_service_accounts.job_api_migrator
@@ -79,5 +77,18 @@ resource "google_cloud_run_v2_job" "job_migrator" {
         }
       }
     }
+  }
+}
+
+resource "terraform_data" "job_migration" {
+  triggers_replace = random_id.job_migration.hex
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      gcloud run jobs execute ${google_cloud_run_v2_job.job_migrator.name} \
+        --project=${var.project_id} \
+        --region=${var.region} \
+        --wait
+    EOT
   }
 }
