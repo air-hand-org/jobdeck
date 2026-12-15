@@ -47,7 +47,7 @@ resource "google_cloud_run_v2_job" "job_migrator" {
         }
 
         env {
-          name = "PGOPTIONS"
+          name  = "PGOPTIONS"
           value = "-c role=${one(google_sql_user.migrate_users["job_api"].database_roles)}"
         }
       }
