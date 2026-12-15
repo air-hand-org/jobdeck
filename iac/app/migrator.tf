@@ -43,7 +43,7 @@ resource "google_cloud_run_v2_job" "job_migrator" {
             "postgresql://",
             google_sql_user.migrate_users["job_api"].name,
             "@",
-            "localhost:5431/", // FIXME
+            "localhost:5432/",
             google_sql_database.job.name,
           ])
         }
