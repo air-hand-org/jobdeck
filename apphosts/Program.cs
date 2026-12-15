@@ -75,7 +75,7 @@ var authGrpcEndpoint = authEndpoints.Grpc;
 
 var jobApiGrpcEndpoint = new JobAPIBuilder(
         builder: builder,
-        postgres: postgresServer,
+        postgres: postgres,
         jobWorkerTopic: pubsubWorkerTopic.Topic,
         authHttpEndpoint: authEndpoints.Http,
         imageTag: jobApiImageTag,
