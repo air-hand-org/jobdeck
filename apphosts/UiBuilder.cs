@@ -3,7 +3,6 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
-using Microsoft.Extensions.Configuration;
 
 namespace apphosts;
 
@@ -129,11 +128,6 @@ public sealed class UiBuilder(
     private IResourceBuilder<ExecutableResource> LocalMigrator(string projectPath)
     {
         var uiRoot = Path.Combine(repoRoot, "services", "ui");
-        if (builder.Configuration.GetValue<bool>("USE_PREBUILT_UI_MIGRATOR"))
-        {
-            var bundle = Path.Combine(Path.GetDirectoryName(projectPath)!, "bin", "migrator");
-            return builder.AddExecutable("ui-db-migrator", bundle, uiRoot);
-        }
 
         return builder.AddExecutable("ui-db-migrator", "mise", uiRoot,
             "exec", "--", "dotnet", "ef", "database", "update", "--project", projectPath);
