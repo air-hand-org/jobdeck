@@ -32,6 +32,8 @@ BEGIN
   EXECUTE FORMAT('GRANT USAGE, CREATE ON SCHEMA %I TO %I', service_name_, migrator_role);
   EXECUTE FORMAT('GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA %I TO %I', service_name_, migrator_role);
   EXECUTE FORMAT('GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA %I TO %I', service_name_, migrator_role);
+  -- Add permissions for cloudsqlsuperuser
+  EXECUTE FORMAT('GRANT %I TO CURRENT_USER WITH INHERIT TRUE', migrator_role);
 END
 $$;
 
