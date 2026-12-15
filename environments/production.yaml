@@ -2,19 +2,37 @@ registry: asia-northeast1-docker.pkg.dev/airhand-jobdeck
 images:
   auth:
     version: 1.5.1
+    repository: jobdeck-auth
+    name: auth
   auth-migrator:
     version: 1.5.1
+    repository: jobdeck-auth
+    name: migrator
   ui:
     version: 1.9.1
+    repository: jobdeck-ui
+    name: ui
   ui-migrator:
     version: 1.9.1
+    repository: jobdeck-ui
+    name: migrator
   demo:
     version: 1.5.1
+    repository: jobdeck-demo
+    name: demo
   job-api:
     version: 1.2.7
+    repository: jobdeck-job-api
+    name: job-api
   job-api-migrator:
     version: 1.2.7
+    repository: jobdeck-job-api
+    name: migrator
   job-worker:
     version: 1.2.13
+    repository: jobdeck-job-worker
+    name: job-worker
   forward-proxy:
     version: 1.2.13
+    repository: jobdeck-forward-proxy
+    name: forward-proxy
