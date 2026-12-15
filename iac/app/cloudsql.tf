@@ -6,6 +6,8 @@ resource "google_sql_database_instance" "shared" {
     tier    = "db-f1-micro"
     edition = "ENTERPRISE"
 
+    data_api_access = "ALLOW_DATA_API"
+
     database_flags {
       name  = "cloudsql.iam_authentication"
       value = "on"
