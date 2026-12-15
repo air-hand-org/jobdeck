@@ -9,7 +9,7 @@ namespace apphosts;
 
 public sealed class JobAPIBuilder(
     IDistributedApplicationBuilder builder
-    , IResourceBuilder<PostgresServerResource> postgres
+    , PostgresDBBuilder postgres
     , PubSubTopicResource jobWorkerTopic
     , EndpointReference authHttpEndpoint
     , string imageTag
@@ -21,7 +21,7 @@ public sealed class JobAPIBuilder(
 
     public EndpointReference Build(int port, bool isDebug, string grpcReflectionFlag, string apiAuthMode)
     {
-        var db = postgres.AddDatabase("jobdeck");
+        var db = postgres.ProvisionDB("job");
         var backend = localAppDirectory is null
             ? ContainerBackend(grpcReflectionFlag, apiAuthMode, db, jobWorkerTopic)
             : LocalBackend(isDebug, grpcReflectionFlag, apiAuthMode, db, jobWorkerTopic);
@@ -48,13 +48,13 @@ public sealed class JobAPIBuilder(
     private EndpointReference ContainerBackend(
         string grpcReflectionFlag,
         string apiAuthMode,
-        IResourceBuilder<PostgresDatabaseResource> db,
+        PostgresDBResource db,
         PubSubTopicResource workerTopic
     )
     {
         return ConfigureBackend(builder.AddContainer(
             name: "job-api",
-            image: "ghcr.io/air-hand-org/jobdeck-job-api",
+            image: "ghcr.io/air-hand-org/jobdeck-job-api-app",
             tag: imageTag
         )
         .WithHttpEndpoint(
@@ -74,7 +74,7 @@ public sealed class JobAPIBuilder(
         bool isDebug,
         string grpcReflectionFlag,
         string apiAuthMode,
-        IResourceBuilder<PostgresDatabaseResource> db,
+        PostgresDBResource db,
         PubSubTopicResource workerTopic
     )
     {
@@ -114,34 +114,36 @@ public sealed class JobAPIBuilder(
         return backend.GetEndpoint("grpc-backend");
     }
 
-    private IResourceBuilder<ExecutableResource> DBMigration(IResourceBuilder<PostgresDatabaseResource> db)
+    private IResourceBuilder<ExecutableResource> DBMigration(PostgresDBResource db)
     {
         return builder.AddGoApp(
             name: "job-db-migrator",
             appDirectory: localAppDirectory!,
             packagePath: "./cmd/migrator"
           )
-          .WithReference(db)
+          .WithReference(db.DB)
           .WithEnvironment("GOWORK", "off")
           .WithEnvironment(context =>
           {
-              context.EnvironmentVariables["POSTGRESDB_URI"] = db.Resource.UriExpression;
+              context.EnvironmentVariables["POSTGRESDB_URI"] = db.UriForMigrate();
+              context.EnvironmentVariables["PGOPTIONS"] = $"-c {db.PGOptionsRoleForMigrate()};
           })
-          .WaitFor(db);
+          .WaitFor(db.DB)
+          .WaitForCompletion(db.Provisioner);
     }
 
-    private IResourceBuilder<ExecutableResource> RepublishOutbox(IResourceBuilder<PostgresDatabaseResource> db, IResourceBuilder<ExecutableResource> migrator)
+    private IResourceBuilder<ExecutableResource> RepublishOutbox(PostgresDBResource db, IResourceBuilder<ExecutableResource> migrator)
     {
         return builder.AddGoApp(
                 name: "job-outbox-republisher",
                 appDirectory: localAppDirectory!,
                 packagePath: "./cmd/republish"
             )
-            .WithReference(db)
+            .WithReference(db.DB)
             .WithEnvironment("GOWORK", "off")
             .WithEnvironment(context =>
             {
-                context.EnvironmentVariables["POSTGRESDB_URI"] = db.Resource.UriExpression;
+                 context.EnvironmentVariables["POSTGRESDB_URI"] = db.UriForMigrate();
             })
             .WaitForCompletion(migrator)
         ;
