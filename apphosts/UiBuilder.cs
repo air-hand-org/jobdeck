@@ -142,10 +142,9 @@ public sealed class UiBuilder(
 
         return migrator
             .WithReference(db.DB)
-//            .WithEnvironment("MIGRATOR_EXECUTE", "true")
-            .WithEnvironment("ConnectionStrings__Postgres", db.DB.Resource.ConnectionStringExpression)
-//            .WithEnvironment("ConnectionStrings__Postgres", db.ConnectionStringsForMigrate())
-//            .WithEnvironment("PGOPTIONS", $"-c {db.PGOptionsRoleForMigrate()}")
+            .WithEnvironment("MIGRATOR_EXECUTE", "true")
+            .WithEnvironment("ConnectionStrings__Postgres", db.ConnectionStringsForMigrate())
+            .WithEnvironment("PGOPTIONS", $"-c {db.PGOptionsRoleForMigrate()}")
             .WaitFor(db.DB)
             .WaitForCompletion(db.Provisioner)
             ;
