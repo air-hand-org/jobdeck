@@ -7,7 +7,7 @@ locals {
 
   images = {
     for name, image in local.production.images :
-    replace(name, "-", "_") => "${local.production.registry}/jobdeck-${name}/${name}:v${image.version}"
+    replace(name, "-", "_") => "${local.production.registry}/${image.repository}/${image.name}:v${image.version}"
   }
 
   # Cloud Run runs linux/amd64 images. Pin the multi-architecture manifest so

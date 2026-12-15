@@ -388,6 +388,10 @@ resource "google_cloud_run_v2_service" "job_api" {
       }
     }
   }
+
+  depends_on = [
+    google_cloud_run_v2_job.job_migrator,
+  ]
 }
 
 # The external HTTPS load balancer added by the next slice cannot authenticate
