@@ -140,7 +140,7 @@ public sealed class JobAPIBuilder(
           .WithEnvironment(context =>
           {
               context.EnvironmentVariables["POSTGRESDB_URI"] = db.UriForMigrate();
-              context.EnvironmentVariables["PGOPTIONS"] = $"-c {db.PGOptionsRoleForMigrate()};
+              context.EnvironmentVariables["PGOPTIONS"] = $"-c {db.PGOptionsRoleForMigrate()}";
           })
           .WaitFor(db.DB)
           .WaitForCompletion(db.Provisioner);
