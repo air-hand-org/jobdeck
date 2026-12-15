@@ -21,7 +21,7 @@ public sealed class JobAPIBuilder(
 
     public EndpointReference Build(int port, bool isDebug, string grpcReflectionFlag, string apiAuthMode)
     {
-        var db = postgres.ProvisionDB("job");
+        var db = postgres.ProvisionDB("job-api");
         var backend = localAppDirectory is null
             ? ContainerBackend(grpcReflectionFlag, apiAuthMode, db, jobWorkerTopic)
             : LocalBackend(isDebug, grpcReflectionFlag, apiAuthMode, db, jobWorkerTopic);
@@ -52,6 +52,15 @@ public sealed class JobAPIBuilder(
         PubSubTopicResource workerTopic
     )
     {
+        var migrator = ConfigureDBMigrator(
+          builder.AddContainer(
+            name: "job-db-migrator",
+            image: "ghcr.io/air-hand-org/jobdeck-job-api-migrator",
+            tag: imageTag
+          )
+          , db
+        );
+
         return ConfigureBackend(builder.AddContainer(
             name: "job-api",
             image: "ghcr.io/air-hand-org/jobdeck-job-api-app",
@@ -63,6 +72,7 @@ public sealed class JobAPIBuilder(
         )
         .AsHttp2Service(),
         db,
+        migrator,
         workerTopic,
         authHttpEndpoint,
         grpcReflectionFlag,
@@ -78,7 +88,16 @@ public sealed class JobAPIBuilder(
         PubSubTopicResource workerTopic
     )
     {
-        var migrator = DBMigration(db);
+        var migrator = ConfigureDBMigrator(
+          builder.AddGoApp(
+            name: "job-db-migrator",
+            appDirectory: localAppDirectory!,
+            packagePath: "./cmd/migrator"
+          )
+          .WithEnvironment("GOWORK", "off")
+          , db
+        );
+        
         var republisher = RepublishOutbox(db, migrator);
         var backend = ConfigureBackend(builder.AddGoApp(
             name: "job-api",
@@ -91,13 +110,13 @@ public sealed class JobAPIBuilder(
         )
         .AsHttp2Service(),
         db,
+        migrator,
         workerTopic,
         authHttpEndpoint,
         grpcReflectionFlag,
         apiAuthMode
         )
         .WithEnvironment("GOWORK", "off")
-        .WaitForCompletion(migrator)
         .WaitForCompletion(republisher);
 
         if (isDebug)
@@ -114,15 +133,10 @@ public sealed class JobAPIBuilder(
         return backend.GetEndpoint("grpc-backend");
     }
 
-    private IResourceBuilder<ExecutableResource> DBMigration(PostgresDBResource db)
+    private IResourceBuilder<ExecutableResource> ConfigureDBMigrator(IResourceBuilder<ExecutableResource> migrator, PostgresDBResource db)
     {
-        return builder.AddGoApp(
-            name: "job-db-migrator",
-            appDirectory: localAppDirectory!,
-            packagePath: "./cmd/migrator"
-          )
+        return migrator
           .WithReference(db.DB)
-          .WithEnvironment("GOWORK", "off")
           .WithEnvironment(context =>
           {
               context.EnvironmentVariables["POSTGRESDB_URI"] = db.UriForMigrate();
@@ -143,7 +157,7 @@ public sealed class JobAPIBuilder(
             .WithEnvironment("GOWORK", "off")
             .WithEnvironment(context =>
             {
-                 context.EnvironmentVariables["POSTGRESDB_URI"] = db.UriForMigrate();
+                 context.EnvironmentVariables["POSTGRESDB_URI"] = db.UriForRuntime();
             })
             .WaitForCompletion(migrator)
         ;
@@ -151,7 +165,8 @@ public sealed class JobAPIBuilder(
 
     private IResourceBuilder<T> ConfigureBackend<T>(
         IResourceBuilder<T> backend,
-        IResourceBuilder<PostgresDatabaseResource> db,
+        PostgresDBResource db,
+        IResourceBuilder<ExecutableResource> migrator,
         PubSubTopicResource workerTopic,
         EndpointReference authHttpEndpoint,
         string grpcReflectionFlag,
@@ -159,12 +174,12 @@ public sealed class JobAPIBuilder(
     ) where T : IResource, IResourceWithEnvironment, IResourceWithWaitSupport
     {
         return backend
-            .WithReference(db)
+            .WithReference(db.DB)
             .WithReference(workerTopic.PubsubEndpoint)
             .WithReference(authHttpEndpoint)
             .WithEnvironment(context =>
             {
-                context.EnvironmentVariables["POSTGRESDB_URI"] = db.Resource.UriExpression;
+                context.EnvironmentVariables["POSTGRESDB_URI"] = db.UriForRuntime();
                 context.EnvironmentVariables["GRPC_REFLECTION_ENABLED"] = grpcReflectionFlag;
                 context.EnvironmentVariables["AUTH_HTTP_ENDPOINT"] = authHttpEndpoint.Property(EndpointProperty.Url);
                 context.EnvironmentVariables["API_AUTH_MODE"] = apiAuthMode;
@@ -172,7 +187,8 @@ public sealed class JobAPIBuilder(
                 context.EnvironmentVariables["PUBSUB_PROJECT_ID"] = workerTopic.ProjectID;
                 context.EnvironmentVariables["PUBSUB_WORKER_TOPIC_ID"] = workerTopic.TopicID;
             })
-            .WaitFor(db)
+            .WaitFor(db.DB)
+            .WaitForCompletion(migrator)
             .WaitForCompletion(workerTopic.Creator);
     }
 
