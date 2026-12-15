@@ -13,8 +13,8 @@ public sealed class PostgresDBResource(
     , PostgresUser migrateUser
 )
 {
-    public IResourceBuilder<PostgresDatabaseResource> DB { get; init; } = db;
-    public IResourceBuilder<ExecutableResource> Provisioner { get; init; } = provisioner;
+    public IResourceBuilder<PostgresDatabaseResource> DB { get; } = db;
+    public IResourceBuilder<ExecutableResource> Provisioner { get; } = provisioner;
 
     public ReferenceExpression UriForRuntime() => UriForLogin(runtimeUser);
     public ReferenceExpression UriForMigrate() => UriForLogin(migrateUser);
@@ -29,25 +29,25 @@ public sealed class PostgresDBResource(
 
     private ReferenceExpression UriForLogin(PostgresUser user)
     {
-        var server = db.Resource.Parent;
+        var server = DB.Resource.Parent;
         var credentials = !string.IsNullOrEmpty(user.Password)
             ? ReferenceExpression.Create($"{user.User:uri}:{user.Password:uri}")
             : ReferenceExpression.Create($"{user.User:uri}")
             ;
         return ReferenceExpression.Create(
-            $"postgresql://{credentials}@{server.Host}:{server.Port}/{db.Resource.DatabaseName:uri}"
+            $"postgresql://{credentials}@{server.Host}:{server.Port}/{DB.Resource.DatabaseName:uri}"
         );
     }
 
     private ReferenceExpression ConnectionStringsForLogin(PostgresUser user)
     {
-        var server = db.Resource.Parent;
+        var server = DB.Resource.Parent;
         var credentials = !string.IsNullOrEmpty(user.Password)
             ? ReferenceExpression.Create($"Username={user.User};Password={user.Password}")
             : ReferenceExpression.Create($"Username={user.User}")
             ;
         return ReferenceExpression.Create(
-            $"Host={server.Host};Port={server.Port};Database=\"{db.Resource.DatabaseName}\";{credentials}"
+            $"Host={server.Host};Port={server.Port};Database=\"{DB.Resource.DatabaseName}\";{credentials}"
         );
     }
 }
@@ -60,7 +60,7 @@ public sealed class PostgresDBBuilder(
 {
     public PostgresDBResource ProvisionDB(string serviceName)
     {
-        var db = postgres.AddDatabase($"{serviceName}db");
+        var db = postgres.AddDatabase($"{serviceName}-db");
         return InitDB(serviceName, db);
     }
 

@@ -21,7 +21,7 @@ public sealed class JobAPIBuilder(
 
     public EndpointReference Build(int port, bool isDebug, string grpcReflectionFlag, string apiAuthMode)
     {
-        var db = postgres.ProvisionDB("job-api");
+        var db = postgres.ProvisionDB("job");
         var backend = localAppDirectory is null
             ? ContainerBackend(grpcReflectionFlag, apiAuthMode, db, jobWorkerTopic)
             : LocalBackend(isDebug, grpcReflectionFlag, apiAuthMode, db, jobWorkerTopic);
@@ -97,7 +97,7 @@ public sealed class JobAPIBuilder(
           .WithEnvironment("GOWORK", "off")
           , db
         );
-        
+
         var republisher = RepublishOutbox(db, migrator);
         var backend = ConfigureBackend(builder.AddGoApp(
             name: "job-api",
@@ -133,7 +133,11 @@ public sealed class JobAPIBuilder(
         return backend.GetEndpoint("grpc-backend");
     }
 
-    private IResourceBuilder<ExecutableResource> ConfigureDBMigrator(IResourceBuilder<ExecutableResource> migrator, PostgresDBResource db)
+    private IResourceBuilder<T> ConfigureDBMigrator<T>(
+        IResourceBuilder<T> migrator
+        , PostgresDBResource db
+    )
+        where T : IResource, IResourceWithEnvironment, IResourceWithWaitSupport
     {
         return migrator
           .WithReference(db.DB)
@@ -163,15 +167,17 @@ public sealed class JobAPIBuilder(
         ;
     }
 
-    private IResourceBuilder<T> ConfigureBackend<T>(
+    private IResourceBuilder<T> ConfigureBackend<T, U>(
         IResourceBuilder<T> backend,
         PostgresDBResource db,
-        IResourceBuilder<ExecutableResource> migrator,
+        IResourceBuilder<U> migrator,
         PubSubTopicResource workerTopic,
         EndpointReference authHttpEndpoint,
         string grpcReflectionFlag,
         string apiAuthMode
-    ) where T : IResource, IResourceWithEnvironment, IResourceWithWaitSupport
+    )
+        where T : IResource, IResourceWithEnvironment, IResourceWithWaitSupport
+        where U : class, IResource
     {
         return backend
             .WithReference(db.DB)
