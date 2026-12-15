@@ -39,17 +39,19 @@ var enableGrpcReflection = builder.Configuration["GRPC_REFLECTION_ENABLED"] ?? "
 
 var apiAuthMode = builder.Configuration["API_AUTH_MODE"] ?? "OPTIONAL"; // fallback
 
-var postgres = builder.AddPostgres("postgres")
+var postgresServer = builder.AddPostgres("postgres")
   .WithImageTag("18.7-bookworm")
+  .WithEnvironment("POSTGRES_HOST_AUTH_METHOD", "trust")
   ;
 if (builder.Configuration.GetValue<bool>("UsePgAdmin", true))
 {
-    postgres.WithPgAdmin();
+    postgresServer.WithPgAdmin();
 }
 if (useVolumes)
 {
-    postgres.WithDataVolume();
+    postgresServer.WithDataVolume();
 }
+var postgres = new PostgresDBBuilder(builder, postgresServer, repoRoot);
 
 var pubsubBuilder = new PubSubBuilder(builder);
 
@@ -73,7 +75,7 @@ var authGrpcEndpoint = authEndpoints.Grpc;
 
 var jobApiGrpcEndpoint = new JobAPIBuilder(
         builder: builder,
-        postgres: postgres,
+        postgres: postgresServer,
         jobWorkerTopic: pubsubWorkerTopic.Topic,
         authHttpEndpoint: authEndpoints.Http,
         imageTag: jobApiImageTag,
