@@ -161,7 +161,7 @@ public sealed class JobAPIBuilder(
             .WithEnvironment("GOWORK", "off")
             .WithEnvironment(context =>
             {
-                 context.EnvironmentVariables["POSTGRESDB_URI"] = db.UriForRuntime();
+                context.EnvironmentVariables["POSTGRESDB_URI"] = db.UriForRuntime();
             })
             .WaitForCompletion(migrator)
         ;
