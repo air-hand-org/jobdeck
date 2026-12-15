@@ -14,6 +14,8 @@ resource "google_cloud_run_v2_job" "job_migrator" {
   name     = "job-db-migrator"
   location = var.region
 
+  deletion_protection = false
+
   run_execution_token = "t-${random_id.job_migration.hex}"
 
   template {
