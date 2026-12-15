@@ -138,7 +138,8 @@ resource "google_cloud_run_v2_service" "ui" {
       }
 
       resources {
-        limits = { cpu = "250m", memory = "256Mi" }
+        cpu_idle = true
+        limits   = { cpu = "250m", memory = "256Mi" }
       }
 
       startup_probe {
@@ -157,7 +158,8 @@ resource "google_cloud_run_v2_service" "ui" {
       image = local.postgres_image
 
       resources {
-        limits = { cpu = "500m", memory = "256Mi" }
+        cpu_idle = true
+        limits   = { cpu = "500m", memory = "256Mi" }
       }
 
       env {
