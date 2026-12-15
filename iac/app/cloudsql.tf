@@ -3,7 +3,8 @@ resource "google_sql_database_instance" "shared" {
   region           = var.region
   database_version = "POSTGRES_18"
   settings {
-    tier = "db-f1-micro"
+    tier    = "db-f1-micro"
+    edition = "ENTERPRISE"
 
     database_flags {
       name  = "cloudsql.iam_authentication"
