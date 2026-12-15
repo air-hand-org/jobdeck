@@ -39,7 +39,7 @@ resource "google_cloud_run_v2_job" "job_migrator" {
           name = "POSTGRESDB_URI"
           value = join("", [
             "postgresql://",
-            google_sql_user.migrate_users["job_api"].name,
+            urlencode(google_sql_user.migrate_users["job_api"].name),
             "@",
             "localhost:5432/",
             google_sql_database.job.name,
