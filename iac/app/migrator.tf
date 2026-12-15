@@ -14,6 +14,8 @@ resource "google_cloud_run_v2_job" "job_migrator" {
   name     = "job-db-migrator"
   location = var.region
 
+  deletion_protection = false
+
   run_execution_token = "t-${random_id.job_migration.hex}"
 
   template {
@@ -41,7 +43,7 @@ resource "google_cloud_run_v2_job" "job_migrator" {
             "postgresql://",
             google_sql_user.migrate_users["job_api"].name,
             "@",
-            "localhost:5431/", // FIXME
+            "localhost:5432/",
             google_sql_database.job.name,
           ])
         }
