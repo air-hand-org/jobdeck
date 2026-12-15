@@ -60,12 +60,16 @@ resource "google_cloud_run_v2_job" "job_migrator" {
           "--lazy-refresh",
           "--private-ip",
           "--port", "5432",
+          "--health-check",
+          "--http-address=0.0.0.0",
+          "--http-port=9090",
           "${var.project_id}:${var.region}:${google_sql_database_instance.shared.name}",
         ]
 
         startup_probe {
-          tcp_socket {
-            port = 5432
+          http_get {
+            path = "/readiness"
+            port = 9090
           }
           failure_threshold = 30
           period_seconds    = 1
