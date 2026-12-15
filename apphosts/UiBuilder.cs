@@ -138,6 +138,8 @@ public sealed class UiBuilder(
                 contextPath: Path.GetFullPath(Path.Combine(repoRoot, "services", "ui")),
                 stage: "migrator"
             )
+            .WithBuildSecret("github_packages_token", builder.AddParameterFromConfiguration("github-packages-token", "GITHUB_PACKAGES_TOKEN", secret: true))
+            .WithBuildArg("GITHUB_ACTOR", builder.AddParameterFromConfiguration("github-actor", "GITHUB_ACTOR"))
             ;
 
         return migrator
