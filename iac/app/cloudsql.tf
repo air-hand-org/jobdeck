@@ -82,7 +82,7 @@ resource "google_sql_user" "runtime_users" {
     ui      = google_sql_database.ui.name,
   }
 
-  name     = trimsuffix(google_service_account.runtime[each.key].email, ".gserviceaccount.com")
+  name     = trimsuffix(local.runtime_service_accounts[each.key], ".gserviceaccount.com")
   instance = google_sql_database_instance.shared.name
   type     = "CLOUD_IAM_SERVICE_ACCOUNT"
 
@@ -102,7 +102,7 @@ resource "google_sql_user" "migrate_users" {
     ui      = google_sql_database.ui.name,
   }
 
-  name     = trimsuffix(google_service_account.runtime["${each.key}_migrator"].email, ".gserviceaccount.com")
+  name     = trimsuffix(local.runtime_service_accounts["${each.key}_migrator"], ".gserviceaccount.com")
   instance = google_sql_database_instance.shared.name
   type     = "CLOUD_IAM_SERVICE_ACCOUNT"
 
