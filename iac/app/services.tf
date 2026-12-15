@@ -253,6 +253,11 @@ resource "google_cloud_run_v2_service" "job_api" {
       image      = local.images.job_api
       depends_on = ["postgres", "otel-collector"]
 
+      resources {
+        cpu_idle          = true
+        startup_cpu_boost = true
+      }
+
       ports {
         container_port = 9090
         name           = "h2c"
