@@ -14,7 +14,7 @@ public sealed record AuthEndpoints(
 
 public sealed class AuthBuilder(
     IDistributedApplicationBuilder builder
-    , IResourceBuilder<PostgresServerResource> postgres
+    , PostgresDBBuilder postgres
     , string workerClientId
     , string imageTag
     , string repoRoot
@@ -25,7 +25,7 @@ public sealed class AuthBuilder(
 
     public AuthEndpoints Build(int port, bool isDebug, string grpcReflectionFlag)
     {
-        var authDB = postgres.AddDatabase("jobdeck-auth");
+        var authDB = postgres.ProvisionDB("auth");
         var backend = localAppDirectory is null
             ? ContainerBackend(grpcReflectionFlag, authDB)
             : LocalBackend(isDebug, grpcReflectionFlag, authDB);
@@ -52,16 +52,35 @@ public sealed class AuthBuilder(
 
     private BackendEndpoints ContainerBackend(
         string grpcReflectionFlag,
-        IResourceBuilder<PostgresDatabaseResource> authDB
+        PostgresDBResource authDB
     )
     {
         var authJwtPrivateKey = builder.AddParameter("auth-jwt-private-key", secret: true);
         var authJwtKeyID = builder.AddParameter("auth-jwt-key-id");
         var workerClientSecretHash = builder.AddParameter("job-worker-client-secret-hash", secret: true);
         var testUserSecretHash = builder.AddParameter("test-user-client-secret-hash", secret: true);
+
+        var migrator = builder.AddContainer(
+            name: "auth-db-migrator",
+            image: "ghcr.io/air-hand-org/jobdeck-auth-migrator",
+            tag: imageTag
+        )
+        .WithReference(authDB.DB)
+        .WithEnvironment(context =>
+        {
+            context.EnvironmentVariables["POSTGRESDB_URI"] = authDB.UriForMigrate();
+            context.EnvironmentVariables["PGOPTIONS"] = $"-c {authDB.PGOptionsRoleForMigrate()}";
+            context.EnvironmentVariables["AUTH_JOB_WORKER_SECRET_HASH"] = workerClientSecretHash;
+            context.EnvironmentVariables["AUTH_JOB_WORKER_CLIENT_ID"] = workerClientId;
+            context.EnvironmentVariables["AUTH_TEST_USER_SECRET_HASH"] = testUserSecretHash;
+        })
+        .WaitFor(authDB.DB)
+        .WaitForCompletion(authDB.Provisioner)
+        ;
+
         var backend = ConfigureBackend(builder.AddContainer(
             name: "auth",
-            image: "ghcr.io/air-hand-org/jobdeck-auth",
+            image: "ghcr.io/air-hand-org/jobdeck-auth-app",
             tag: imageTag
         )
         .WithEnvironment("PORT", "8080")
@@ -76,35 +95,41 @@ public sealed class AuthBuilder(
         authJwtKeyID,
         workerClientSecretHash,
         testUserSecretHash
-        );
+        )
+        .WaitForCompletion(migrator)
+        ;
         return new BackendEndpoints(backend.GetEndpoint("backend"));
     }
 
     private BackendEndpoints LocalBackend(
         bool isDebug,
         string grpcReflectionFlag,
-        IResourceBuilder<PostgresDatabaseResource> authDB
+        PostgresDBResource authDB
     )
     {
         var authJwtPrivateKey = builder.AddParameter("auth-jwt-private-key", secret: true);
         var authJwtKeyID = builder.AddParameter("auth-jwt-key-id");
         var workerClientSecretHash = builder.AddParameter("job-worker-client-secret-hash", secret: true);
         var testUserSecretHash = builder.AddParameter("test-user-client-secret-hash", secret: true);
+
         var migrator = builder.AddGoApp(
             name: "auth-db-migrator",
             appDirectory: localAppDirectory!,
             packagePath: "./cmd/migrator"
         )
-        .WithReference(authDB)
+        .WithReference(authDB.DB)
         .WithEnvironment("GOWORK", "off")
         .WithEnvironment(context =>
         {
-            context.EnvironmentVariables["POSTGRESDB_URI"] = authDB.Resource.UriExpression;
+            context.EnvironmentVariables["POSTGRESDB_URI"] = authDB.UriForMigrate();
+            context.EnvironmentVariables["PGOPTIONS"] = $"-c {authDB.PGOptionsRoleForMigrate()}";
             context.EnvironmentVariables["AUTH_JOB_WORKER_SECRET_HASH"] = workerClientSecretHash;
             context.EnvironmentVariables["AUTH_JOB_WORKER_CLIENT_ID"] = workerClientId;
             context.EnvironmentVariables["AUTH_TEST_USER_SECRET_HASH"] = testUserSecretHash;
         })
-        .WaitFor(authDB);
+        .WaitFor(authDB.DB)
+        .WaitForCompletion(authDB.Provisioner)
+        ;
 
         var backend = ConfigureBackend(builder.AddGoApp(
             name: "auth",
@@ -140,7 +165,7 @@ public sealed class AuthBuilder(
 
     private IResourceBuilder<T> ConfigureBackend<T>(
         IResourceBuilder<T> backend,
-        IResourceBuilder<PostgresDatabaseResource> authDB,
+        PostgresDBResource authDB,
         string grpcReflectionFlag,
         IResourceBuilder<ParameterResource> authJwtPrivateKey,
         IResourceBuilder<ParameterResource> authJwtKeyID,
@@ -149,10 +174,10 @@ public sealed class AuthBuilder(
     ) where T : IResource, IResourceWithEnvironment, IResourceWithWaitSupport
     {
         return backend
-            .WithReference(authDB)
+            .WithReference(authDB.DB)
             .WithEnvironment(context =>
             {
-                context.EnvironmentVariables["POSTGRESDB_URI"] = authDB.Resource.UriExpression;
+                context.EnvironmentVariables["POSTGRESDB_URI"] = authDB.UriForRuntime();
                 context.EnvironmentVariables["GRPC_REFLECTION_ENABLED"] = grpcReflectionFlag;
                 context.EnvironmentVariables["AUTH_JWT_PRIVATE_KEY"] = authJwtPrivateKey;
                 context.EnvironmentVariables["AUTH_JWT_KEY_ID"] = authJwtKeyID;
@@ -160,7 +185,8 @@ public sealed class AuthBuilder(
                 context.EnvironmentVariables["AUTH_JOB_WORKER_CLIENT_ID"] = workerClientId;
                 context.EnvironmentVariables["AUTH_TEST_USER_SECRET_HASH"] = testUserSecretHash;
             })
-            .WaitFor(authDB);
+            .WaitFor(authDB.DB)
+            ;
     }
 
     private static string? GetLocalAppDirectory(string repoRoot, bool useLocal)

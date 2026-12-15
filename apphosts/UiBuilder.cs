@@ -11,7 +11,7 @@ public sealed class UiBuilder(
     EndpointReference demoContainerEndpoint,
     EndpointReference jobApiGrpcEndpoint,
     EndpointReference authGrpcEndpoint,
-    IResourceBuilder<PostgresServerResource> postgres,
+    PostgresDBBuilder postgres,
     string imageTag,
     string repoRoot,
     bool useLocal
@@ -23,7 +23,7 @@ public sealed class UiBuilder(
 
     public IResourceBuilder<YarpResource> Build()
     {
-        var db = postgres.AddDatabase("jobdeck-ui");
+        var db = postgres.ProvisionDB("ui");
         var migrator = Migrator(db);
 
         var backend = localProjectPath is null
@@ -39,12 +39,11 @@ public sealed class UiBuilder(
             .WithHttpHealthCheck("/health/ready");
     }
 
-    private EndpointReference ContainerBackend<T, U>(
-        IResourceBuilder<T> db
-        , IResourceBuilder<U> migrator
+    private EndpointReference ContainerBackend<T>(
+        PostgresDBResource db
+        , IResourceBuilder<T> migrator
     )
-        where T : class, IResource, IResourceWithConnectionString
-        where U : class, IResource
+        where T : class, IResource
     {
         return ConfigureBackend(
                 builder.AddContainer(
@@ -62,12 +61,11 @@ public sealed class UiBuilder(
             .GetEndpoint("http");
     }
 
-    private EndpointReference LocalBackend<T, U>(
-        IResourceBuilder<T> db
-        , IResourceBuilder<U> migrator
+    private EndpointReference LocalBackend<T>(
+        PostgresDBResource db
+        , IResourceBuilder<T> migrator
     )
-        where T : class, IResource, IResourceWithConnectionString
-        where U : class, IResource
+        where T : class, IResource
     {
         return ConfigureBackend(
                 builder.AddProject(
@@ -86,14 +84,13 @@ public sealed class UiBuilder(
             .GetEndpoint("http");
     }
 
-    private IResourceBuilder<T> ConfigureBackend<T, U, V>(
+    private IResourceBuilder<T> ConfigureBackend<T, U>(
         IResourceBuilder<T> backend
-        , IResourceBuilder<U> db
-        , IResourceBuilder<V> migrator
+        , PostgresDBResource db
+        , IResourceBuilder<U> migrator
     )
         where T : IResource, IResourceWithEnvironment, IResourceWithEndpoints, IResourceWithWaitSupport
-        where U : class, IResource, IResourceWithConnectionString
-        where V : class, IResource
+        where U : class, IResource
     {
         var githubAppOAuthClientID = builder.AddParameter("github-oauth-client-id", secret: false);
         var githubAppOAuthClientSecret = builder.AddParameter("github-oauth-client-secret", secret: true);
@@ -101,17 +98,18 @@ public sealed class UiBuilder(
         var dataProtectionCert = certFactory.AddParameterAsBase64("ui-dataprotection", X509KeyUsageFlags.KeyEncipherment);
         var openidEncryptionCert = certFactory.AddParameterAsBase64("ui-openid-encryption", X509KeyUsageFlags.KeyEncipherment);
         var openidSigningCert = certFactory.AddParameterAsBase64("ui-openid-signing", X509KeyUsageFlags.DigitalSignature);
+
         return backend
             .WithReference(jobApiGrpcEndpoint)
             .WithReference(authGrpcEndpoint)
-            .WithReference(db)
+            .WithReference(db.DB)
             .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
             .WithEnvironment(context =>
             {
                 context.EnvironmentVariables["DEMO_URL"] = demoContainerEndpoint.Property(EndpointProperty.Url);
                 context.EnvironmentVariables["JOB_API_GRPC_ENDPOINT"] = jobApiGrpcEndpoint.Property(EndpointProperty.Url);
                 context.EnvironmentVariables["AUTH_GRPC_ENDPOINT"] = authGrpcEndpoint.Property(EndpointProperty.Url);
-                context.EnvironmentVariables["ConnectionStrings__Postgres"] = db.Resource.ConnectionStringExpression;
+                context.EnvironmentVariables["ConnectionStrings__Postgres"] = db.ConnectionStringsForRuntime();
 
                 context.EnvironmentVariables["GITHUB_OAUTH_CLIENT_ID"] = githubAppOAuthClientID;
                 context.EnvironmentVariables["GITHUB_OAUTH_CLIENT_SECRET"] = githubAppOAuthClientSecret;
@@ -124,10 +122,9 @@ public sealed class UiBuilder(
             .WithHttpHealthCheck("/health/ready");
     }
 
-    private IResourceBuilder<ContainerResource> Migrator<T>(
-        IResourceBuilder<T> db
+    private IResourceBuilder<ContainerResource> Migrator(
+        PostgresDBResource db
     )
-        where T : class, IResource, IResourceWithConnectionString
     {
         var migrator = localProjectPath is null ?
             builder.AddContainer(
@@ -146,10 +143,12 @@ public sealed class UiBuilder(
             ;
 
         return migrator
-            .WithReference(db)
-            .WithEnvironment("ConnectionStrings__Postgres", db.Resource.ConnectionStringExpression)
+            .WithReference(db.DB)
             .WithEnvironment("MIGRATOR_EXECUTE", "true")
-            .WaitFor(db)
+            .WithEnvironment("ConnectionStrings__Postgres", db.ConnectionStringsForMigrate())
+            .WithEnvironment("PGOPTIONS", $"-c {db.PGOptionsRoleForMigrate()}")
+            .WaitFor(db.DB)
+            .WaitForCompletion(db.Provisioner)
             ;
     }
 
