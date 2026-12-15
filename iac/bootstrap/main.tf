@@ -15,6 +15,7 @@ locals {
     "pubsub.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
+    "servicenetworking.googleapis.com",
     "sts.googleapis.com",
     "telemetry.googleapis.com",
     "cloudscheduler.googleapis.com",
@@ -29,6 +30,7 @@ locals {
     "roles/pubsub.admin",
     "roles/run.admin",
     "roles/cloudsql.admin",
+    "roles/servicenetworking.networksAdmin",
   ])
 
   plan_roles = toset([
