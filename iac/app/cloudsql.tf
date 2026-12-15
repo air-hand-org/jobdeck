@@ -26,7 +26,7 @@ resource "google_sql_database" "auth" {
 }
 
 resource "google_sql_database" "job" {
-  name     = "job-api"
+  name     = "job"
   instance = google_sql_database_instance.shared.name
 }
 
@@ -71,46 +71,46 @@ resource "google_sql_provision_script" "custom_roles" {
 
   depends_on = [
     google_sql_user.provisioner,
-    google_sql_provision_script.custom_functions[each.value],
+    google_sql_provision_script.custom_functions,
   ]
 }
 
 resource "google_sql_user" "runtime_users" {
-  for_each = toset([
-    google_sql_database.auth.name,
-    google_sql_database.job.name,
-    google_sql_database.ui.name,
-  ])
+  for_each = {
+    auth    = google_sql_database.auth.name,
+    job_api = google_sql_database.job.name,
+    ui      = google_sql_database.ui.name,
+  }
 
-  name     = trimsuffix(google_service_account.runtime[replace(each.value, "-", "_")].email, ".gserviceaccount.com")
+  name     = trimsuffix(google_service_account.runtime[each.key].email, ".gserviceaccount.com")
   instance = google_sql_database_instance.shared.name
   type     = "CLOUD_IAM_SERVICE_ACCOUNT"
 
   database_roles = [
-    "${each.value}-runtime"
+    "${each.value}_runtime"
   ]
 
   depends_on = [
-    google_sql_provision_script.custom_roles[each.value]
+    google_sql_provision_script.custom_roles,
   ]
 }
 
 resource "google_sql_user" "migrate_users" {
-  for_each = toset([
-    google_sql_database.auth.name,
-    google_sql_database.job.name,
-    google_sql_database.ui.name,
-  ])
+  for_each = {
+    auth    = google_sql_database.auth.name,
+    job_api = google_sql_database.job.name,
+    ui      = google_sql_database.ui.name,
+  }
 
-  name     = trimsuffix(google_service_account.runtime[replace("${each.value}-migrator", "-", "_")].email, ".gserviceaccount.com")
+  name     = trimsuffix(google_service_account.runtime["${each.key}_migrator"].email, ".gserviceaccount.com")
   instance = google_sql_database_instance.shared.name
   type     = "CLOUD_IAM_SERVICE_ACCOUNT"
 
   database_roles = [
-    "${each.value}-migrator"
+    "${each.value}_migrator"
   ]
 
   depends_on = [
-    google_sql_provision_script.custom_roles[each.value]
+    google_sql_provision_script.custom_roles,
   ]
 }
