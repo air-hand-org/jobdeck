@@ -1,4 +1,20 @@
+resource "google_compute_global_address" "private_services" {
+  name          = "jobdeck-private-services"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 24
+  network       = google_compute_network.jobdeck.id
+}
+
+resource "google_service_networking_connection" "private_services" {
+  network                 = google_compute_network.jobdeck.id
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.private_services.name]
+}
+
 resource "google_sql_database_instance" "shared" {
+  depends_on = [google_service_networking_connection.private_services]
+
   name             = "jobdeck-postgres"
   region           = var.region
   database_version = "POSTGRES_18"
@@ -7,6 +23,11 @@ resource "google_sql_database_instance" "shared" {
     edition = "ENTERPRISE"
 
     data_api_access = "ALLOW_DATA_API"
+
+    ip_configuration {
+      ipv4_enabled    = false
+      private_network = google_compute_network.jobdeck.id
+    }
 
     database_flags {
       name  = "cloudsql.iam_authentication"
