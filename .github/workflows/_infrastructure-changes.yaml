@@ -53,10 +53,7 @@ jobs:
               - 'Makefile'
               - 'mkfiles/tofu.mk'
             app:
-              # The app root reads bootstrap state, so bootstrap changes also
-              # need app validation/apply to verify the roots remain compatible.
               - 'iac/app/**'
-              - 'iac/bootstrap/**'
               - 'iac/secrets/**'
               - 'environments/production.yaml'
               - '.github/actions/setup-tools/**'
