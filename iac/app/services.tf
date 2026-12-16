@@ -51,7 +51,6 @@ resource "google_cloud_run_v2_service" "auth" {
     timeout         = "60s"
 
     scaling {
-      # PostgreSQL data is instance-local and intentionally ephemeral.
       max_instance_count = 1
     }
 
@@ -67,7 +66,7 @@ resource "google_cloud_run_v2_service" "auth" {
     containers {
       name       = "auth"
       image      = local.images.auth
-      depends_on = ["postgres", "otel-collector"]
+      depends_on = ["cloud-sql-proxy", "otel-collector"]
 
       ports {
         container_port = 8080
@@ -90,28 +89,14 @@ resource "google_cloud_run_v2_service" "auth" {
       }
 
       env {
-        name  = "POSTGRES_HOST"
-        value = "127.0.0.1"
-      }
-
-      env {
-        name  = "POSTGRES_DATABASE"
-        value = "jobdeck-auth"
-      }
-
-      env {
-        name  = "AUTH_JOB_WORKER_CLIENT_ID"
-        value = "job-worker"
-      }
-
-      env {
-        name = "POSTGRES_PASSWORD"
-        value_source {
-          secret_key_ref {
-            secret  = local.application_secrets["postgres-password"]
-            version = "latest"
-          }
-        }
+        name = "POSTGRESDB_URI"
+        value = join("", [
+          "postgresql://",
+          urlencode(google_sql_user.runtime_users["auth"].name),
+          "@",
+          "127.0.0.1:5432/",
+          google_sql_database.auth.name,
+        ])
       }
 
       env {
@@ -119,26 +104,6 @@ resource "google_cloud_run_v2_service" "auth" {
         value_source {
           secret_key_ref {
             secret  = local.application_secrets["auth-jwt-private-key"]
-            version = "latest"
-          }
-        }
-      }
-
-      env {
-        name = "AUTH_JOB_WORKER_SECRET_HASH"
-        value_source {
-          secret_key_ref {
-            secret  = local.application_secrets["job-worker-client-secret-hash"]
-            version = "latest"
-          }
-        }
-      }
-
-      env {
-        name = "AUTH_TEST_USER_SECRET_HASH"
-        value_source {
-          secret_key_ref {
-            secret  = local.application_secrets["test-user-client-secret-hash"]
             version = "latest"
           }
         }
@@ -186,37 +151,28 @@ resource "google_cloud_run_v2_service" "auth" {
     }
 
     containers {
-      name  = "postgres"
-      image = local.postgres_image
+      name  = "cloud-sql-proxy"
+      image = local.cloud_sql_proxy_image
+      args = [
+        "--auto-iam-authn",
+        "--lazy-refresh",
+        "--private-ip",
+        "--port", "5432",
+        "--health-check",
+        "--http-address=0.0.0.0",
+        "--http-port=9091",
+        "${var.project_id}:${var.region}:${google_sql_database_instance.shared.name}",
+      ]
 
       resources {
         cpu_idle = true
         limits   = { cpu = "500m", memory = "256Mi" }
       }
 
-      env {
-        name  = "POSTGRES_DB"
-        value = "jobdeck-auth"
-      }
-
-      env {
-        name  = "POSTGRES_USER"
-        value = "postgres"
-      }
-
-      env {
-        name = "POSTGRES_PASSWORD"
-        value_source {
-          secret_key_ref {
-            secret  = local.application_secrets["postgres-password"]
-            version = "latest"
-          }
-        }
-      }
-
       startup_probe {
-        tcp_socket {
-          port = 5432
+        http_get {
+          path = "/readiness"
+          port = 9091
         }
         failure_threshold = 30
         period_seconds    = 1
