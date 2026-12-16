@@ -23,7 +23,7 @@ images:
   job-api:
     version: 1.2.7
     repository: jobdeck-job-api
-    name: job-api
+    name: app
   job-api-migrator:
     version: 1.2.7
     repository: jobdeck-job-api
