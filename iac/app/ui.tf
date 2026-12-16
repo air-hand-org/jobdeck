@@ -5,7 +5,10 @@ resource "google_cloud_run_v2_service" "ui" {
   invoker_iam_disabled = false
 
   # Secret IDs come from bootstrap state, so latest-version readiness is not inferred.
-  depends_on = [google_secret_manager_secret_version.application]
+  depends_on = [
+    google_secret_manager_secret_version.application,
+    terraform_data.ui_migration,
+  ]
 
   template {
     service_account = local.runtime_service_accounts.ui

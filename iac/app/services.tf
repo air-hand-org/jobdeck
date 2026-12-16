@@ -39,6 +39,8 @@ resource "google_cloud_run_v2_service" "demo" {
 }
 
 resource "google_cloud_run_v2_service" "auth" {
+  depends_on = [terraform_data.auth_migration]
+
   name                 = "jobdeck-auth"
   location             = var.region
   ingress              = "INGRESS_TRAFFIC_INTERNAL_ONLY"
