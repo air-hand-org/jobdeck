@@ -2,7 +2,7 @@ resource "google_project_iam_custom_role" "sql_scheduler" {
   project     = var.project_id
   role_id     = "jobdeckSqlScheduler"
   title       = "JobDeck Cloud SQL scheduler"
-  permissions = ["cloudsql.instances.update"]
+  permissions = ["cloudsql.instances.get", "cloudsql.instances.update"]
 }
 
 resource "google_project_iam_member" "sql_scheduler" {
