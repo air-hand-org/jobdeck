@@ -3,7 +3,7 @@ images:
   auth:
     version: 1.5.2
     repository: jobdeck-auth
-    name: auth
+    name: app
   auth-migrator:
     version: 1.5.2
     repository: jobdeck-auth
