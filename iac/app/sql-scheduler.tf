@@ -1,7 +1,7 @@
 resource "google_cloud_scheduler_job" "cloud_sql" {
   for_each = {
     start = { schedule = "0 9 * * 1-5", policy = "ALWAYS" }
-    stop  = { schedule = "0 18 * * *", policy = "NEVER" }
+    stop  = { schedule = "0 0,18 * * *", policy = "NEVER" }
   }
 
   name      = "jobdeck-postgres-${each.key}"
