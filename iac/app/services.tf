@@ -288,7 +288,7 @@ resource "google_cloud_run_v2_service" "job_api" {
 
       resources {
         cpu_idle = true
-        limits   = { cpu = "250m", memory = "256Mi" }
+        limits   = { cpu = "500m", memory = "256Mi" }
       }
 
       startup_probe {
