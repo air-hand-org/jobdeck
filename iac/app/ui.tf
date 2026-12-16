@@ -15,7 +15,6 @@ resource "google_cloud_run_v2_service" "ui" {
     timeout         = "60s"
 
     scaling {
-      # UI sessions are in memory and must not be distributed between instances.
       max_instance_count = 1
     }
 
@@ -31,7 +30,7 @@ resource "google_cloud_run_v2_service" "ui" {
     containers {
       name       = "ui"
       image      = local.images.ui
-      depends_on = ["postgres", "otel-collector"]
+      depends_on = ["cloud-sql-proxy", "otel-collector"]
 
       ports {
         container_port = 8080
@@ -68,29 +67,13 @@ resource "google_cloud_run_v2_service" "ui" {
       }
 
       env {
-        name  = "POSTGRES_HOST"
-        value = "127.0.0.1"
+        name  = "ConnectionStrings__Postgres"
+        value = "Host=127.0.0.1;Port=5432;Database=${google_sql_database.ui.name};Username=${google_sql_user.runtime_users["ui"].name}"
       }
 
-      env {
-        name  = "POSTGRES_PORT"
-        value = "5432"
-      }
-
-      env {
-        name  = "POSTGRES_USER"
-        value = "postgres"
-      }
-
-      env {
-        name  = "POSTGRES_DB"
-        value = "jobdeck-ui"
-      }
-
-      // MEMO: exec migrate in ui container
       env {
         name  = "MIGRATOR_EXECUTE"
-        value = "true"
+        value = "false"
       }
 
       dynamic "env" {
@@ -100,7 +83,6 @@ resource "google_cloud_run_v2_service" "ui" {
           { name = "CERT_DATAPROTECTION_BASE64", key = "ui-dataprotection-pfx-base64" },
           { name = "CERT_OPENID_ENCRYPTION_BASE64", key = "ui-openid-encryption-pfx-base64" },
           { name = "CERT_OPENID_SIGNING_BASE64", key = "ui-openid-signing-pfx-base64" },
-          { name = "POSTGRES_PASSWORD", key = "postgres-password" }
         ]
 
         content {
@@ -157,37 +139,28 @@ resource "google_cloud_run_v2_service" "ui" {
     }
 
     containers {
-      name  = "postgres"
-      image = local.postgres_image
+      name  = "cloud-sql-proxy"
+      image = local.cloud_sql_proxy_image
+      args = [
+        "--auto-iam-authn",
+        "--lazy-refresh",
+        "--private-ip",
+        "--port", "5432",
+        "--health-check",
+        "--http-address=0.0.0.0",
+        "--http-port=9091",
+        "${var.project_id}:${var.region}:${google_sql_database_instance.shared.name}",
+      ]
 
       resources {
         cpu_idle = true
         limits   = { cpu = "500m", memory = "256Mi" }
       }
 
-      env {
-        name  = "POSTGRES_DB"
-        value = "jobdeck-ui"
-      }
-
-      env {
-        name  = "POSTGRES_USER"
-        value = "postgres"
-      }
-
-      env {
-        name = "POSTGRES_PASSWORD"
-        value_source {
-          secret_key_ref {
-            secret  = local.application_secrets["postgres-password"]
-            version = "latest"
-          }
-        }
-      }
-
       startup_probe {
-        tcp_socket {
-          port = 5432
+        http_get {
+          path = "/readiness"
+          port = 9091
         }
         failure_threshold = 30
         period_seconds    = 1
