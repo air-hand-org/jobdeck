@@ -22,6 +22,9 @@ resource "google_sql_database_instance" "shared" {
     tier    = "db-f1-micro"
     edition = "ENTERPRISE"
 
+    # Restore availability on deploy, even outside scheduled hours.
+    activation_policy = "ALWAYS"
+
     data_api_access = "ALLOW_DATA_API"
 
     ip_configuration {
