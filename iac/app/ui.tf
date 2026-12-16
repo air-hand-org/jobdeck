@@ -71,11 +71,6 @@ resource "google_cloud_run_v2_service" "ui" {
         value = "Host=127.0.0.1;Port=5432;Database=${google_sql_database.ui.name};Username=${google_sql_user.runtime_users["ui"].name}"
       }
 
-      env {
-        name  = "MIGRATOR_EXECUTE"
-        value = "false"
-      }
-
       dynamic "env" {
         for_each = [
           { name = "GITHUB_OAUTH_CLIENT_ID", key = "github-oauth-client-id" },
