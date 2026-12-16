@@ -126,7 +126,32 @@ resource "google_monitoring_dashboard" "production_apm" {
               }]
             }
           }
-      }]]))
+        }]]), [for i, db in ["ui", "auth", "job"] : {
+        xPos = i * 4, yPos = 3 + (length(local.apm_rows) + 1) * 4, width = 4, height = 4
+        widget = {
+          title = "DB migrations · ${db}-db-migrator · completed executions"
+          xyChart = {
+            yAxis = { label = "Executions", scale = "LINEAR" }
+            dataSets = [{
+              legendTemplate     = "$${metric.labels.result}"
+              minAlignmentPeriod = "60s"
+              plotType           = "STACKED_BAR"
+              timeSeriesQuery = {
+                timeSeriesFilter = {
+                  filter = join(" AND ", [
+                    "metric.type=\"run.googleapis.com/job/completed_execution_count\"",
+                    "resource.type=\"cloud_run_job\"",
+                    "resource.labels.project_id=\"${var.project_id}\"",
+                    "resource.labels.location=\"${var.region}\"",
+                    "resource.labels.job_name=\"${db}-db-migrator\"",
+                  ])
+                  aggregation = { alignmentPeriod = "60s", perSeriesAligner = "ALIGN_SUM" }
+                }
+              }
+            }]
+          }
+        }
+      }])
     }
   })
 
