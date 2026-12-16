@@ -1,11 +1,11 @@
 registry: asia-northeast1-docker.pkg.dev/airhand-jobdeck
 images:
   auth:
-    version: 1.5.1
+    version: 1.5.2
     repository: jobdeck-auth
     name: auth
   auth-migrator:
-    version: 1.5.1
+    version: 1.5.2
     repository: jobdeck-auth
     name: migrator
   ui:
