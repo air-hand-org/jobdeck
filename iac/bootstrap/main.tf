@@ -97,6 +97,7 @@ locals {
     job_api_migrator = "jobdeck-job-api-migrator"
     job_worker       = "jobdeck-worker"
     demo             = "jobdeck-demo"
+    sql_scheduler    = "jobdeck-sql-scheduler"
   }
 
   runtime_sa_roles = {
