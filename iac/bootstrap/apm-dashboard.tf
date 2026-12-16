@@ -27,6 +27,41 @@ locals {
     "sum by (service_name, le) (rate({__name__=\"run.googleapis.com/request_latencies_bucket\",${labels}}[10m]))"
   ]
 
+  sql_selector = join(",", [
+    "monitored_resource=\"cloudsql_database\"",
+    "project_id=\"${var.project_id}\"",
+    "database_id=\"${var.project_id}:jobdeck-postgres\"",
+  ])
+  sql_charts = [
+    {
+      title   = "CPU"
+      axis    = "%"
+      unit    = "%"
+      queries = [{ legend = "CPU", query = "100 * {__name__=\"cloudsql.googleapis.com/database/cpu/utilization\",${local.sql_selector}}" }]
+    },
+    {
+      title = "Memory"
+      axis  = "%"
+      unit  = "%"
+      queries = [
+        { legend = "Utilization", query = "100 * {__name__=\"cloudsql.googleapis.com/database/memory/utilization\",${local.sql_selector}}" },
+        { legend = "$${component}", query = "{__name__=\"cloudsql.googleapis.com/database/memory/components\",${local.sql_selector}}" },
+      ]
+    },
+    {
+      title   = "Connections by database"
+      axis    = "Connections"
+      unit    = "1"
+      queries = [{ legend = "$${database}", query = "{__name__=\"cloudsql.googleapis.com/database/postgresql/num_backends\",${local.sql_selector}}" }]
+    },
+    {
+      title   = "Disk usage"
+      axis    = "%"
+      unit    = "%"
+      queries = [{ legend = "Disk", query = "100 * {__name__=\"cloudsql.googleapis.com/database/disk/utilization\",${local.sql_selector}}" }]
+    },
+  ]
+
   apm_charts = [for i, row in local.apm_rows : [
     {
       title   = "Throughput"
@@ -77,10 +112,10 @@ resource "google_monitoring_dashboard" "production_apm" {
             EOT
           }
         }
-        }], flatten([for i, charts in local.apm_charts : [for j, chart in charts : {
-          xPos = j * 4, yPos = 3 + i * 4, width = 4, height = 4
+        }], flatten([for i, charts in concat(local.apm_charts, [local.sql_charts]) : [for j, chart in charts : {
+          xPos = j * (12 / length(charts)), yPos = 3 + i * 4, width = 12 / length(charts), height = 4
           widget = {
-            title = "${local.apm_rows[i].title} · ${chart.title}"
+            title = "${concat(local.apm_rows[*].title, ["Cloud SQL"])[i]} · ${chart.title}"
             xyChart = {
               yAxis = { label = chart.axis, scale = "LINEAR" }
               dataSets = [for series in chart.queries : {
