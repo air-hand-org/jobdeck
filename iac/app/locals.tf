@@ -9,8 +9,4 @@ locals {
     for name, image in local.production.images :
     replace(name, "-", "_") => "${local.production.registry}/${image.repository}/${image.name}:v${image.version}"
   }
-
-  # Cloud Run runs linux/amd64 images. Pin the multi-architecture manifest so
-  # PostgreSQL sidecar updates are deliberate, like application image releases.
-  postgres_image = "postgres:18.4-bookworm@sha256:882236b897e39051d2368c5ccc6cda944904723506b2dfc97f2a8f5bc9afa382"
 }
