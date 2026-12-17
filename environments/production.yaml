@@ -29,10 +29,10 @@ images:
     repository: jobdeck-job-api
     name: migrator
   job-worker:
-    version: 1.2.13
+    version: 1.2.14
     repository: jobdeck-job-worker
     name: job-worker
   forward-proxy:
-    version: 1.2.13
+    version: 1.2.14
     repository: jobdeck-forward-proxy
     name: forward-proxy
