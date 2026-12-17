@@ -2,5 +2,8 @@
   "appHost": {
     "path": "Apphosts.csproj",
     "language": "csharp"
+  },
+  "sdk": {
+    "version": "17.0.2"
   }
 }

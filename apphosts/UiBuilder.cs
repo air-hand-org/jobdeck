@@ -71,9 +71,9 @@ public sealed class UiBuilder(
         where T : class, IResource
     {
         return ConfigureBackend(
-                builder.AddProject(
+                builder.AddDotnetProject(
                     name: "ui-backend",
-                    projectPath: localProjectPath!,
+                    path: localProjectPath!,
                     configure: options => options.ExcludeLaunchProfile = true
                 )
                 .WithHttpEndpoint(

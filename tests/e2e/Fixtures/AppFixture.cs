@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.Go;
 using Aspire.Hosting.Testing;
 using Microsoft.Extensions.Logging;
@@ -169,7 +170,7 @@ public sealed class AppFixture : IAsyncLifetime
         var ui = model.Resources.Single(resource => resource.Name == "ui-backend");
         if (useLocal)
         {
-            Assert.IsType<ProjectResource>(ui);
+            Assert.IsType<DotnetProjectResource>(ui);
         }
         else
         {
