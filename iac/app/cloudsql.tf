@@ -27,6 +27,12 @@ resource "google_sql_database_instance" "shared" {
 
     data_api_access = "ALLOW_DATA_API"
 
+    # Wednesday 09:00–10:00 JST (00:00–01:00 UTC).
+    maintenance_window {
+      day  = 3
+      hour = 0
+    }
+
     ip_configuration {
       ipv4_enabled    = false
       private_network = google_compute_network.jobdeck.id
