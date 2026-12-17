@@ -49,8 +49,8 @@ resource "google_compute_region_security_policy_rule" "rate_limit" {
     enforce_on_key = "IP"
 
     rate_limit_threshold {
-      count        = 300
-      interval_sec = 60
+      count        = 100
+      interval_sec = 10
     }
   }
 }
