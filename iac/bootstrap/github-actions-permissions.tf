@@ -6,6 +6,7 @@ resource "github_actions_repository_permissions" "public_repositories" {
     job_worker = github_repository.job_worker.name
     demo       = github_repository.demo.name
     ui         = github_repository.ui.name
+    admin_ui   = github_repository.admin_ui.name
   }
 
   repository           = each.value

@@ -3,6 +3,7 @@ resource "github_repository_ruleset" "platform_review_approval" {
   for_each = toset([
     github_repository.auth.name,
     github_repository.ui.name,
+    github_repository.admin_ui.name,
     github_repository.job_api.name,
     github_repository.job_worker.name,
   ])
