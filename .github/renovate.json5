@@ -151,18 +151,6 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^mise\\.toml$/"
-      ],
-      "matchStrings": [
-        "(?:^|\\n)dotnet\\s*=\\s*[\"'](?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)[\"']"
-      ],
-      "depNameTemplate": "dotnet-sdk",
-      "datasourceTemplate": "dotnet-version",
-      "versioningTemplate": "dotnet"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
         "/^apphosts/Program\\.cs$/"
       ],
       "matchStrings": [
