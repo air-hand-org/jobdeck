@@ -102,3 +102,33 @@ resource "github_repository_ruleset" "admin_ui_main" {
     }
   }
 }
+
+resource "github_repository_environment" "admin_ui_production" {
+  repository          = github_repository.admin_ui.name
+  environment         = "production"
+  prevent_self_review = false
+
+  deployment_branch_policy {
+    protected_branches     = false
+    custom_branch_policies = true
+  }
+}
+
+resource "github_repository_environment_deployment_policy" "admin_ui_production_release_tag" {
+  repository  = github_repository.admin_ui.name
+  environment = github_repository_environment.admin_ui_production.environment
+  tag_pattern = "v*.*.*"
+}
+
+resource "github_actions_environment_variable" "admin_ui_production" {
+  for_each = {
+    GCP_PROJECT_ID                 = data.google_project.current.project_id
+    GCP_SERVICE_ACCOUNT            = google_service_account.admin_ui_publisher.email
+    GCP_WORKLOAD_IDENTITY_PROVIDER = google_iam_workload_identity_pool_provider.admin_ui_publisher.name
+  }
+
+  repository    = github_repository.admin_ui.name
+  environment   = github_repository_environment.admin_ui_production.environment
+  variable_name = each.key
+  value         = each.value
+}

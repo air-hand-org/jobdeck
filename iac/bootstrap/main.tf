@@ -40,6 +40,7 @@ locals {
 
   artifact_registry_repositories = {
     ui            = "jobdeck-ui"
+    admin_ui      = "jobdeck-admin-ui"
     auth          = "jobdeck-auth"
     job_api       = "jobdeck-job-api"
     job_worker    = "jobdeck-job-worker"
@@ -147,7 +148,10 @@ resource "google_artifact_registry_repository" "service" {
 }
 
 resource "google_artifact_registry_repository_iam_member" "deployer" {
-  for_each   = google_artifact_registry_repository.service
+  for_each = {
+    for key, repository in google_artifact_registry_repository.service : key => repository
+    if key != "admin_ui" # Publish-only; the runtime deployer does not use this registry.
+  }
   project    = var.project_id
   location   = each.value.location
   repository = each.value.repository_id
