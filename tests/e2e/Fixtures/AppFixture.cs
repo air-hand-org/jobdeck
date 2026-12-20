@@ -137,6 +137,14 @@ public sealed class AppFixture : IAsyncLifetime
             {
                 await app.StartAsync(token);
                 await app.ResourceNotifications.WaitForResourceHealthyAsync("ui", token);
+                if (useLocal && Environment.GetEnvironmentVariable("TEST_ADMIN_UI") == "true")
+                {
+                    Assert.IsType<DotnetProjectResource>(model.Resources.Single(resource => resource.Name == "admin-ui"));
+                    await app.ResourceNotifications.WaitForResourceAsync("admin-ui", KnownResourceStates.Running, token);
+                    using var client = new HttpClient();
+                    var page = await client.GetStringAsync("http://127.0.0.1:5187/flags", token);
+                    Assert.Contains("cloudsql-retry-suppression", page);
+                }
             }, cts.Token);
         }
         catch

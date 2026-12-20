@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Yarp;
 using YamlDotNet.Serialization;
@@ -126,6 +127,11 @@ new UiBuilder(
     repoRoot: repoRoot,
     useLocal: useLocal
 ).Build();
+
+if (useLocal && builder.ExecutionContext.IsRunMode && builder.Environment.IsDevelopment())
+{
+    AdminUiBuilder.AddLocalAdminUi(builder, repoRoot);
+}
 
 builder.Build().Run();
 

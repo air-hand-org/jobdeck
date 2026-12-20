@@ -125,6 +125,7 @@ jobs:
             jobdeck-job-api
             jobdeck-job-worker
             jobdeck-ui
+            jobdeck-admin-ui
             jobdeck-demo
             api-contracts
           permission-contents: read
@@ -132,6 +133,7 @@ jobs:
         run: |
           gh auth setup-git --hostname github.com
           make clone-service-repo
+          make clone-admin-ui
         env:
           GH_TOKEN: ${{ steps.service-source-token.outputs.token }}
       - name: Diagnose runner capacity before cache restore
@@ -162,6 +164,7 @@ jobs:
         run: mise exec -- make cs-test
         env:
           USE_LOCAL: 'true'
+          TEST_ADMIN_UI: 'true'
           GH_TOKEN: ${{ steps.service-source-token.outputs.token }}
       - name: Diagnose runner capacity after local E2E
         if: ${{ always() && runner.debug == '1' && steps.local-source-test.outcome != 'skipped' }}
