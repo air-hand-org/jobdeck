@@ -4,7 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd -- "${SCRIPT_DIR}/.." && pwd)
-SERVICES=(auth job-api job-worker ui demo)
+SERVICES=(auth job-api job-worker ui admin-ui demo)
 PIDS=()
 
 mkdir -p "${REPO_ROOT}/services"

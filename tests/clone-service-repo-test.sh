@@ -20,7 +20,8 @@ export GIT_AUTHOR_NAME='Clone test' GIT_AUTHOR_EMAIL='clone-test@example.invalid
 export GIT_COMMITTER_NAME="${GIT_AUTHOR_NAME}" GIT_COMMITTER_EMAIL="${GIT_AUTHOR_EMAIL}"
 export TEST_REPO="${TEST_ROOT}/repo" TEST_STATE="${TEST_ROOT}/state" TEST_REMOTE="${TEST_ROOT}/remote"
 mkdir -p "${TEST_REMOTE}"
-for service in auth job-api job-worker ui demo; do
+services=(auth job-api job-worker ui admin-ui demo)
+for service in "${services[@]}"; do
     git init -q "${TEST_REMOTE}/${service}"
     printf 'initial\n' > "${TEST_REMOTE}/${service}/version"
     git -C "${TEST_REMOTE}/${service}" add version
@@ -83,7 +84,7 @@ exec "${REAL_GIT}" "$@"
 STUB
 chmod +x "${TEST_ROOT}/bin/gh" "${TEST_ROOT}/bin/yq" "${TEST_ROOT}/bin/git"
 export PATH="${TEST_ROOT}/bin:${PATH}"
-export EXPECTED_CLONES=5
+export EXPECTED_CLONES=${#services[@]}
 
 assert_checkout() {
     local service=$1 prefix=$2
@@ -97,7 +98,7 @@ assert_checkout() {
 
 # Running outside the repository also checks make -f path resolution.
 (cd "${TEST_ROOT}" && make -f "${TEST_REPO}/mkfiles/services.mk" clone-service-repo)
-for service in auth job-api job-worker ui demo; do
+for service in "${services[@]}"; do
     test -f "${TEST_STATE}/${service}.finished"
     test ! -e "${TEST_STATE}/${service}.git"
     assert_checkout "${service}" 1.2
@@ -116,7 +117,7 @@ printf '1.3\n' > "${TEST_STATE}/version-prefix"
 printf 'local edit\n' > "${TEST_REPO}/services/auth/local-file"
 rm "${TEST_STATE}"/*.started "${TEST_STATE}"/*.finished
 make -f "${TEST_REPO}/mkfiles/services.mk" clone-service-repo
-for service in auth job-api job-worker ui demo; do
+for service in "${services[@]}"; do
     assert_checkout "${service}" 1.3
     test "$(cat "${TEST_STATE}/${service}.git")" == "$(printf 'fetch --no-tags --depth 1 origin refs/tags/v1.3.%s:refs/tags/v1.3.%s\nswitch --detach refs/tags/v1.3.%s' "${#service}" "${#service}" "${#service}")"
     test ! -e "${TEST_STATE}/${service}.started"
@@ -126,7 +127,7 @@ test "$(cat "${TEST_REPO}/services/auth/local-file")" == 'local edit'
 # Requesting an older version must also switch the existing checkout.
 printf '1.2\n' > "${TEST_STATE}/version-prefix"
 make -f "${TEST_REPO}/mkfiles/services.mk" clone-service-repo
-for service in auth job-api job-worker ui demo; do
+for service in "${services[@]}"; do
     assert_checkout "${service}" 1.2
     test ! -e "${TEST_STATE}/${service}.started"
 done
@@ -164,7 +165,7 @@ if bash "${TEST_REPO}/tests/clone-service-repo.sh"; then
     exit 1
 fi
 test -f "${TEST_STATE}/ui.finished"
-for service in auth job-worker demo; do
+for service in auth job-worker admin-ui demo; do
     test ! -e "${TEST_STATE}/${service}.started"
     assert_checkout "${service}" 1.2
 done

@@ -8,14 +8,8 @@ services-build:
 	cd services/job-api && mise exec -- $(MAKE) -j1 setup build
 	cd services/job-worker && mise exec -- $(MAKE) -j1 setup build
 	cd services/ui && mise exec -- $(MAKE) -j1 setup build
+	cd services/admin-ui && mise exec -- $(MAKE) build
 	cd services/demo && mise exec -- $(MAKE) -j1 setup build
-
-.PHONY: clone-admin-ui
-clone-admin-ui:
-	@cd "$(SERVICES_MK_DIR)../" && \
-	    if [ ! -d services/admin-ui ]; then \
-	        gh repo clone air-hand-org/jobdeck-admin-ui services/admin-ui -- --branch v1.1.0 --depth 1; \
-	    fi && test -f services/admin-ui/src/Admin.csproj
 
 .PHONY: clone-service-repo
 clone-service-repo:
