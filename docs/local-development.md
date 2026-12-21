@@ -52,17 +52,17 @@ USE_LOCAL=true make run
 
 `CI=true` のときだけ浅いクローンを使います。ローカルでは既存の浅いクローンも再実行時に全履歴を取得します。初期状態は指定タグの detached HEAD なので、開発するサービスのディレクトリで `git switch main` を実行してください。
 
-### ローカルのフラグ管理画面（オプション）
+### ローカルのフラグ管理画面
 
-管理画面は `Development` の Aspire で `ENABLE_ADMIN_UI=true` を指定したときだけ起動します。コンテナ版とソース版のどちらでも、専用の YARP プロキシを使います。
+Aspire の環境が `Development` のとき、管理画面も自動で起動します。コンテナ版とソース版のどちらでも、専用の YARP プロキシを使います。
 
 ```sh
 # コンテナ版
-ENABLE_ADMIN_UI=true make run
+make run
 
 # ソース版（admin-ui も他のサービスと同じコマンドで取得）
 make clone-service-repo
-ENABLE_ADMIN_UI=true USE_LOCAL=true make run
+USE_LOCAL=true make run
 ```
 
 Aspire ダッシュボードの `admin-ui` のリンク、または https://localhost:7056/flags を開きます。
