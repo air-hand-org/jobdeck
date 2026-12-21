@@ -8,7 +8,6 @@ playwright-traces
 # Optional local checkout used by the Aspire AppHost for debugging.
 /api
 /services
-/.local/admin-ui/
 
 # OpenTofu local working files. Remote state is stored in GCS.
 **/.terraform/

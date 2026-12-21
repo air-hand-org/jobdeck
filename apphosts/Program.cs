@@ -131,7 +131,7 @@ new UiBuilder(
 if (builder.ExecutionContext.IsRunMode && builder.Environment.IsDevelopment()
     && builder.Configuration.GetValue<bool>("ENABLE_ADMIN_UI"))
 {
-    AdminUiBuilder.AddAdminUi(builder, repoRoot, $"v{production.Images["admin-ui"].Version}", useLocal);
+    AdminUiBuilder.AddAdminUi(builder, repoRoot, $"v{production.Images["admin-ui"].Version}", useLocal, useVolumes);
 }
 
 builder.Build().Run();

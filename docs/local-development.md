@@ -55,7 +55,7 @@ USE_LOCAL=true make run
 管理画面は `Development` の Aspire で `ENABLE_ADMIN_UI=true` を指定したときだけ起動します。コンテナ版とソース版のどちらでも、専用の YARP プロキシを使います。
 
 ```sh
-# コンテナ版（Linux では非 root ユーザーで実行）
+# コンテナ版
 ENABLE_ADMIN_UI=true make run
 
 # ソース版（admin-ui も他のサービスと同じコマンドで取得）
@@ -63,8 +63,9 @@ make clone-service-repo
 ENABLE_ADMIN_UI=true USE_LOCAL=true make run
 ```
 
-Aspire ダッシュボードの `admin-ui` のリンク、または http://localhost:5187/flags を開きます。
-初回起動時に `apphosts/flags.example.json` から Git 管理外の `.local/admin-ui/flags.json` を作成します。既存のファイルは上書きしません。コンテナ版はこのディレクトリを読み書き用にマウントし、Linux では AppHost と同じ UID/GID で動きます。
+Aspire ダッシュボードの `admin-ui` のリンク、または https://localhost:7056/flags を開きます。
+管理画面は GCS エミュレーターの `jobdeck-flags` バケットと `flags.json` が存在しない場合に初期化します。既定では Docker ボリュームに保存され、`UseVolumes=false` を指定するとコンテナの再作成時にデータが失われます。
+両モードとも `STORAGE_EMULATOR_HOST` は Aspire が設定します。フラグの読み書きに Google Cloud の権限や ADC は不要です。
 管理画面には認証がありません。ローカル開発専用とし、LAN や外部に公開しないでください。
 
 ## テスト
