@@ -8,8 +8,10 @@ internal static class AdminUiBuilder
 {
     private const string AllowedHosts = "localhost;127.0.0.1";
     private const string Image = "ghcr.io/air-hand-org/jobdeck-admin-ui";
+    private const string StorageName = "admin-ui-storage";
+    private const string FlagsBucket = "jobdeck-flags";
 
-    public static void AddAdminUi(IDistributedApplicationBuilder builder, string repoRoot, string imageTag, bool useLocal, bool useVolumes)
+    public static IResourceBuilder<ContainerResource> AddAdminUiWithFlagd(IDistributedApplicationBuilder builder, string repoRoot, string imageTag, bool useLocal, bool useVolumes)
     {
         var projectPath = Path.Combine(repoRoot, "services", "admin-ui", "src", "Admin.csproj");
         if (useLocal && !File.Exists(projectPath))
@@ -17,8 +19,10 @@ internal static class AdminUiBuilder
             throw new InvalidOperationException("Run make clone-service-repo before enabling the local admin UI.");
         }
 
-        var storage = builder.AddContainer("admin-ui-storage", "fsouza/fake-gcs-server", "1.56.1")
-            .WithArgs("-scheme", "http", "-port", "4443", "-backend", "filesystem", "-filesystem-root", "/storage")
+        // Native GCS sync reads object content through the emulator's public-host route.
+        var storage = builder.AddContainer(StorageName, "fsouza/fake-gcs-server", "1.56.1")
+            .WithArgs("-scheme", "http", "-port", "4443", "-backend", "filesystem", "-filesystem-root", "/storage",
+                "-public-host", $"{StorageName}.dev.internal")
             .WithHttpEndpoint(name: "http", targetPort: 4443)
             .WithHttpHealthCheck("/storage/v1/b?project=jobdeck");
         if (useVolumes)
@@ -27,6 +31,11 @@ internal static class AdminUiBuilder
         }
 
         var storageEndpoint = storage.GetEndpoint("http");
+        var flagd = builder.AddContainer("demo-flagd", "open-feature/flagd", "v0.19.0")
+            .WithImageRegistry("ghcr.io")
+            .WithArgs("start", "--uri", $"gs://{FlagsBucket}/flags.json")
+            .WithEnvironment("STORAGE_EMULATOR_HOST", storage.GetEndpoint("http", KnownNetworkIdentifiers.DefaultAspireContainerNetwork).Property(EndpointProperty.HostAndPort))
+            .WithEndpoint(name: "rpc", targetPort: 8013, scheme: "tcp");
         var backend = useLocal
             ? ConfigureBackend(builder.AddDotnetProject("admin-ui-backend", projectPath,
                     options => options.ExcludeLaunchProfile = true)
@@ -43,18 +52,23 @@ internal static class AdminUiBuilder
                 .WithTransformUseOriginalHostHeader(useOriginal: true)
                 .WithTransformRequestHeader("X-Forwarded-Proto", "https", append: false));
 
+        return flagd;
+
         EndpointReference ConfigureBackend<T>(IResourceBuilder<T> resource)
-            where T : IResource, IResourceWithEnvironment, IResourceWithEndpoints, IResourceWithWaitSupport
+            where T : class, IResourceWithEnvironment, IResourceWithEndpoints, IResourceWithWaitSupport
         {
-            return resource
+            resource
                 .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
                 .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
                 .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
                 .WithEnvironment("AllowedHosts", AllowedHosts)
-                .WithEnvironment("FLAGS_BUCKET", "jobdeck-flags")
+                .WithEnvironment("FLAGS_BUCKET", FlagsBucket)
                 .WithEnvironment(context => context.EnvironmentVariables["STORAGE_EMULATOR_HOST"] = storageEndpoint.Property(EndpointProperty.Url))
                 .WaitFor(storage)
-                .GetEndpoint("http");
+                .WithHttpHealthCheck("/flags");
+            // The editor seeds flags.json before becoming healthy; flagd exits if it is missing.
+            flagd.WaitFor(resource);
+            return resource.GetEndpoint("http");
         }
     }
 }

@@ -10,7 +10,8 @@ public sealed class DemoBuilder(
     IDistributedApplicationBuilder builder,
     string imageTag,
     string repoRoot,
-    bool useLocal
+    bool useLocal,
+    IResourceBuilder<ContainerResource> flagd
 )
 {
     private readonly string? localAppDirectory = GetLocalAppDirectory(repoRoot, useLocal);
@@ -43,7 +44,7 @@ public sealed class DemoBuilder(
 
     private EndpointReference ContainerBackend()
     {
-        return builder.AddContainer(
+        return ConfigureFlagd(builder.AddContainer(
             name: "demo-backend",
             image: "ghcr.io/air-hand-org/jobdeck-demo",
             tag: imageTag
@@ -51,13 +52,13 @@ public sealed class DemoBuilder(
         .WithHttpEndpoint(
             name: "http",
             targetPort: 8080
-        )
+        ))
         .GetEndpoint("http");
     }
 
     private EndpointReference LocalBackend()
     {
-        return builder.AddGoApp(
+        return ConfigureFlagd(builder.AddGoApp(
             name: "demo-backend",
             appDirectory: localAppDirectory!,
             packagePath: "./cmd/server"
@@ -65,9 +66,20 @@ public sealed class DemoBuilder(
         .WithHttpEndpoint(
             name: "http",
             env: "PORT"
-        )
+        ))
         .GetEndpoint("http")
         ;
+    }
+
+    private IResourceBuilder<T> ConfigureFlagd<T>(IResourceBuilder<T> demo)
+        where T : IResource, IResourceWithEnvironment, IResourceWithWaitSupport
+    {
+        var rpc = flagd.GetEndpoint("rpc");
+        return demo.WithEnvironment(context =>
+        {
+            context.EnvironmentVariables["FLAGD_HOST"] = rpc.Property(EndpointProperty.Host);
+            context.EnvironmentVariables["FLAGD_PORT"] = rpc.Property(EndpointProperty.Port);
+        }).WaitFor(flagd);
     }
 
     private static string? GetLocalAppDirectory(string repoRoot, bool useLocal)
