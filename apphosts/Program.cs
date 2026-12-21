@@ -1,6 +1,5 @@
 using System.Net;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Yarp;
 using YamlDotNet.Serialization;
@@ -128,10 +127,7 @@ new UiBuilder(
     useLocal: useLocal
 ).Build();
 
-if (builder.Environment.IsDevelopment())
-{
-    AdminUiBuilder.AddAdminUi(builder, repoRoot, $"v{production.Images["admin-ui"].Version}", useLocal, useVolumes);
-}
+AdminUiBuilder.AddAdminUi(builder, repoRoot, $"v{production.Images["admin-ui"].Version}", useLocal, useVolumes);
 
 builder.Build().Run();
 
