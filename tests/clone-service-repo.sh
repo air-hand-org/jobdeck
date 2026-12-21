@@ -6,6 +6,10 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd -- "${SCRIPT_DIR}/.." && pwd)
 SERVICES=(auth job-api job-worker ui admin-ui demo)
 PIDS=()
+depth=()
+if [[ ${CI:-} == true ]]; then
+    depth=(--depth 1)
+fi
 
 mkdir -p "${REPO_ROOT}/services"
 
@@ -19,12 +23,23 @@ for service in "${SERVICES[@]}"; do
         fi
         if [[ -e "${destination}" || -L "${destination}" ]]; then
             printf 'Switch %s to v%s\n' "${service}" "${version}"
-            # A shallow tag clone tracks only its initial tag, not new releases.
-            git -C "${destination}" fetch --no-tags --depth 1 origin "refs/tags/v${version}:refs/tags/v${version}"
+            tag="refs/tags/v${version}"
+            if [[ ${CI:-} == true ]]; then
+                git -C "$destination" fetch --no-tags --depth 1 origin "$tag:$tag"
+            else
+                # Earlier tag-only clones have neither full history nor branch tracking.
+                if [[ $(git -C "$destination" rev-parse --is-shallow-repository) == true ]]; then
+                    depth=(--unshallow)
+                fi
+                if ! git -C "$destination" config --fixed-value --get-all remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*' >/dev/null; then
+                    git -C "$destination" remote set-branches --add origin '*'
+                fi
+                git -C "$destination" fetch "${depth[@]}" origin '+refs/heads/*:refs/remotes/origin/*' "$tag:$tag"
+            fi
             git -C "${destination}" switch --detach "refs/tags/v${version}"
         else
             printf 'Cloning %s at v%s\n' "${service}" "${version}"
-            gh repo clone "air-hand-org/jobdeck-${service}" "${destination}" -- --branch "v${version}" --depth 1
+            gh repo clone "air-hand-org/jobdeck-${service}" "${destination}" -- --branch "v${version}" "${depth[@]}"
         fi
     ) &
     PIDS+=("$!")

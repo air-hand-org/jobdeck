@@ -22,7 +22,7 @@ export TEST_REPO="${TEST_ROOT}/repo" TEST_STATE="${TEST_ROOT}/state" TEST_REMOTE
 mkdir -p "${TEST_REMOTE}"
 services=(auth job-api job-worker ui admin-ui demo)
 for service in "${services[@]}"; do
-    git init -q "${TEST_REMOTE}/${service}"
+    git init -q -b main "${TEST_REMOTE}/${service}"
     printf 'initial\n' > "${TEST_REMOTE}/${service}/version"
     git -C "${TEST_REMOTE}/${service}" add version
     git -C "${TEST_REMOTE}/${service}" commit -qm initial
@@ -45,10 +45,15 @@ STUB
 cat > "${TEST_ROOT}/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "$#" == 9 && "$1" == repo && "$2" == clone ]]
+[[ "$1" == repo && "$2" == clone ]]
 service=${3#air-hand-org/jobdeck-}
 [[ "$3" == "air-hand-org/jobdeck-${service}" && "$4" == "${TEST_REPO}/services/${service}" ]]
-[[ "$5" == -- && "$6" == --branch && "$7" == "v$(cat "${TEST_STATE}/version-prefix").${#service}" && "$8" == --depth && "$9" == 1 ]]
+[[ "$5" == -- && "$6" == --branch && "$7" == "v$(cat "${TEST_STATE}/version-prefix").${#service}" ]]
+if [[ ${CI:-} == true ]]; then
+    [[ $# == 9 && $8 == --depth && $9 == 1 ]]
+else
+    [[ $# == 7 ]]
+fi
 touch "${TEST_STATE}/${service}.started"
 # Every clone must start before any finishes: a sequential implementation fails.
 for ((attempt = 0; attempt < 100; attempt++)); do
@@ -62,7 +67,7 @@ done
 if [[ "${FAIL_SERVICE:-}" == "${service}" ]]; then
     exit 42
 fi
-"${REAL_GIT}" clone "file://${TEST_REMOTE}/${service}" "$4" --branch "$7" --depth 1
+"${REAL_GIT}" clone "file://${TEST_REMOTE}/${service}" "$4" "${@:6}"
 touch "${TEST_STATE}/${service}.finished"
 STUB
 
@@ -71,6 +76,9 @@ cat > "${TEST_ROOT}/bin/git" <<'STUB'
 set -euo pipefail
 [[ "$1" == -C && "$2" == "${TEST_REPO}/services/"* ]]
 service=${2##*/}
+if [[ ${CI:-} != true ]]; then
+    exec "${REAL_GIT}" "$@"
+fi
 case "$3" in
     fetch) [[ "$#" == 8 && "$4" == --no-tags && "$5" == --depth && "$6" == 1 && "$7" == origin && "$8" == "refs/tags/"* ]] ;;
     switch) [[ "$#" == 5 && "$4" == --detach ]] ;;
@@ -85,6 +93,7 @@ STUB
 chmod +x "${TEST_ROOT}/bin/gh" "${TEST_ROOT}/bin/yq" "${TEST_ROOT}/bin/git"
 export PATH="${TEST_ROOT}/bin:${PATH}"
 export EXPECTED_CLONES=${#services[@]}
+export CI=true
 
 assert_checkout() {
     local service=$1 prefix=$2
@@ -193,4 +202,20 @@ if MISSING_VERSION_SERVICE=auth bash "${TEST_REPO}/tests/clone-service-repo.sh";
     exit 1
 fi
 test ! -e "${TEST_STATE}/auth.git"
+
+# Upgrade an existing shallow checkout and create a fresh local clone together.
+unset CI
+mv "${TEST_REPO}/services/ui" "${TEST_ROOT}/old-ui"
+rm "${TEST_STATE}"/*.started
+bash "${TEST_REPO}/tests/clone-service-repo.sh"
+for service in "${services[@]}"; do
+    assert_checkout "${service}" 1.2
+    dir="${TEST_REPO}/services/${service}"
+    test "$("${REAL_GIT}" -C "$dir" rev-parse --is-shallow-repository)" == false
+    "${REAL_GIT}" -C "$dir" switch main
+    test "$("${REAL_GIT}" -C "$dir" rev-list --count HEAD)" == 2
+done
+CI=false bash "${TEST_REPO}/tests/clone-service-repo.sh"
+assert_checkout auth 1.2
+test "$(cat "${TEST_REPO}/services/auth/local-file")" == 'local edit'
 printf 'clone-service-repo tests passed\n'
