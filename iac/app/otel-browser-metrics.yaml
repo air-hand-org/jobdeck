@@ -1,0 +1,48 @@
+processors:
+  filter/browser:
+    error_mode: propagate
+    metrics:
+      metric:
+        - 'type != METRIC_DATA_TYPE_HISTOGRAM'
+        - 'not IsMatch(name, "^jobdeck[.]browser[.](ttfb|fcp|dom_content_loaded|lcp|inp|cls|assets[.](duration|transfer_size)|wasm[.](startup|assets[.](duration|transfer_size|cache_hit_ratio)))$$")'
+  resource_detection/browser:
+    detectors: [gcp]
+    timeout: 2s
+  transform/browser:
+    error_mode: propagate
+    metric_statements:
+      - context: resource
+        statements:
+          - set(resource.attributes["service.instance.id"], resource.attributes["faas.instance"]) where resource.attributes["faas.instance"] != nil
+          - keep_keys(resource.attributes, ["service.instance.id"])
+          - set(resource.attributes["service.name"], "jobdeck-ui")
+          - set(resource.attributes["location"], "${env:GOOGLE_CLOUD_REGION}")
+      - context: datapoint
+        statements:
+          - keep_keys(datapoint.attributes, ["page", "auth", "cache"])
+      - context: exemplar
+        statements:
+          - keep_keys(exemplar.filtered_attributes, [])
+  batch/browser:
+    timeout: 1s
+    send_batch_size: 200
+    send_batch_max_size: 200
+
+exporters:
+  googlemanagedprometheus:
+    project: ${env:GOOGLE_CLOUD_PROJECT}
+    metric:
+      add_metric_suffixes: false
+      extra_metrics_config:
+        enable_target_info: false
+        enable_scope_info: false
+    sending_queue:
+      num_consumers: 1
+      queue_size: 32
+
+service:
+  pipelines:
+    metrics/browser:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/browser, resource_detection/browser, transform/browser, batch/browser]
+      exporters: [googlemanagedprometheus]
