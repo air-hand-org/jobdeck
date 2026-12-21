@@ -50,26 +50,6 @@ make clone-service-repo
 USE_LOCAL=true make run
 ```
 
-`CI=true` のときだけ浅いクローンを使います。ローカルでは既存の浅いクローンも再実行時に全履歴を取得します。初期状態は指定タグの detached HEAD なので、開発するサービスのディレクトリで `git switch main` を実行してください。
-
-### ローカルのフラグ管理画面
-
-Aspire の起動時に管理画面も自動で起動します。コンテナ版とソース版のどちらでも、専用の YARP プロキシを使います。
-
-```sh
-# コンテナ版
-make run
-
-# ソース版（admin-ui も他のサービスと同じコマンドで取得）
-make clone-service-repo
-USE_LOCAL=true make run
-```
-
-Aspire ダッシュボードの `admin-ui` のリンク、または https://localhost:7056/flags を開きます。
-管理画面は GCS エミュレーターの `jobdeck-flags` バケットと `flags.json` が存在しない場合に初期化します。既定では Docker ボリュームに保存され、`UseVolumes=false` を指定するとコンテナの再作成時にデータが失われます。
-両モードとも `STORAGE_EMULATOR_HOST` は Aspire が設定します。フラグの読み書きに Google Cloud の権限や ADC は不要です。
-管理画面には認証がありません。ローカル開発専用とし、LAN や外部に公開しないでください。
-
 ## テスト
 
 ブラウザテストを下記のコマンドで実行できます。
