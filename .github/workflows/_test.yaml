@@ -125,6 +125,7 @@ jobs:
             jobdeck-job-api
             jobdeck-job-worker
             jobdeck-ui
+            jobdeck-admin-ui
             jobdeck-demo
             api-contracts
           permission-contents: read

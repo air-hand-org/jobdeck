@@ -8,6 +8,7 @@ services-build:
 	cd services/job-api && mise exec -- $(MAKE) -j1 setup build
 	cd services/job-worker && mise exec -- $(MAKE) -j1 setup build
 	cd services/ui && mise exec -- $(MAKE) -j1 setup build
+	cd services/admin-ui && mise exec -- $(MAKE) -j1 setup build
 	cd services/demo && mise exec -- $(MAKE) -j1 setup build
 
 .PHONY: clone-service-repo

@@ -127,6 +127,8 @@ new UiBuilder(
     useLocal: useLocal
 ).Build();
 
+AdminUiBuilder.AddAdminUi(builder, repoRoot, $"v{production.Images["admin-ui"].Version}", useLocal, useVolumes);
+
 builder.Build().Run();
 
 file sealed class ProductionManifest

@@ -16,6 +16,10 @@ images:
     version: 1.9.1
     repository: jobdeck-ui
     name: migrator
+  admin-ui:
+    version: 1.3.0
+    repository: jobdeck-admin-ui
+    name: admin-ui
   demo:
     version: 1.5.1
     repository: jobdeck-demo
