@@ -89,11 +89,13 @@ var jobApiGrpcEndpoint = new JobAPIBuilder(
     )
     ;
 
+var flagSource = AdminUiBuilder.AddAdminUi(builder, repoRoot, $"v{production.Images["admin-ui"].Version}", useLocal, useVolumes);
 var demoContainerEndpoint = new DemoBuilder(
     builder: builder,
     imageTag: demoImageTag,
     repoRoot: repoRoot,
-    useLocal: useLocal
+    useLocal: useLocal,
+    flagd: new FlagdBuilder(builder, flagSource).Build("demo-flagd")
 ).Build(8080, KnownNetworkIdentifiers.DefaultAspireContainerNetwork);
 
 var workerPubsubVerificationToken = Guid.NewGuid().ToString("N");
@@ -126,8 +128,6 @@ new UiBuilder(
     repoRoot: repoRoot,
     useLocal: useLocal
 ).Build();
-
-AdminUiBuilder.AddAdminUi(builder, repoRoot, $"v{production.Images["admin-ui"].Version}", useLocal, useVolumes);
 
 builder.Build().Run();
 
