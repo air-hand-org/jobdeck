@@ -90,14 +90,12 @@ var jobApiGrpcEndpoint = new JobAPIBuilder(
     ;
 
 var flagSource = AdminUiBuilder.AddAdminUi(builder, repoRoot, $"v{production.Images["admin-ui"].Version}", useLocal, useVolumes);
-var flagd = new FlagdBuilder(builder, flagSource).Build("demo-flagd");
-
 var demoContainerEndpoint = new DemoBuilder(
     builder: builder,
     imageTag: demoImageTag,
     repoRoot: repoRoot,
     useLocal: useLocal,
-    flagd: flagd
+    flagd: new FlagdBuilder(builder, flagSource).Build("demo-flagd")
 ).Build(8080, KnownNetworkIdentifiers.DefaultAspireContainerNetwork);
 
 var workerPubsubVerificationToken = Guid.NewGuid().ToString("N");
