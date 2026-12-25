@@ -11,7 +11,7 @@ internal static class AdminUiBuilder
     private const string StorageName = "admin-ui-storage";
     private const string FlagsBucket = "jobdeck-flags";
 
-    public static IResourceBuilder<ContainerResource> AddAdminUiWithFlagd(IDistributedApplicationBuilder builder, string repoRoot, string imageTag, bool useLocal, bool useVolumes)
+    public static FlagSource AddAdminUi(IDistributedApplicationBuilder builder, string repoRoot, string imageTag, bool useLocal, bool useVolumes)
     {
         var projectPath = Path.Combine(repoRoot, "services", "admin-ui", "src", "Admin.csproj");
         if (useLocal && !File.Exists(projectPath))
@@ -31,11 +31,7 @@ internal static class AdminUiBuilder
         }
 
         var storageEndpoint = storage.GetEndpoint("http");
-        var flagd = builder.AddContainer("demo-flagd", "open-feature/flagd", "v0.19.0")
-            .WithImageRegistry("ghcr.io")
-            .WithArgs("start", "--uri", $"gs://{FlagsBucket}/flags.json")
-            .WithEnvironment("STORAGE_EMULATOR_HOST", storage.GetEndpoint("http", KnownNetworkIdentifiers.DefaultAspireContainerNetwork).Property(EndpointProperty.HostAndPort))
-            .WithEndpoint(name: "rpc", targetPort: 8013, scheme: "tcp");
+
         var backend = useLocal
             ? ConfigureBackend(builder.AddDotnetProject("admin-ui-backend", projectPath,
                     options => options.ExcludeLaunchProfile = true)
@@ -43,21 +39,22 @@ internal static class AdminUiBuilder
             : ConfigureBackend(builder.AddContainer("admin-ui-backend", Image, imageTag)
                 .WithHttpEndpoint(name: "http", targetPort: 8080));
 
+        var endpoint = backend.GetEndpoint("http");
         builder.AddYarp("admin-ui")
             .WithExternalHttpEndpoints()
             .WithHostHttpsPort(port: 7056)
-            .WithReference(backend)
-            .WithConfiguration(yarp => yarp.AddRoute(backend)
+            .WithReference(endpoint)
+            .WithConfiguration(yarp => yarp.AddRoute(endpoint)
                 .WithMatchHosts("localhost", "127.0.0.1")
                 .WithTransformUseOriginalHostHeader(useOriginal: true)
                 .WithTransformRequestHeader("X-Forwarded-Proto", "https", append: false));
 
-        return flagd;
+        return new FlagSource(storage, FlagsBucket, backend);
 
-        EndpointReference ConfigureBackend<T>(IResourceBuilder<T> resource)
+        IResourceBuilder<IResourceWithEndpoints> ConfigureBackend<T>(IResourceBuilder<T> resource)
             where T : class, IResourceWithEnvironment, IResourceWithEndpoints, IResourceWithWaitSupport
         {
-            resource
+            return resource
                 .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
                 .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
                 .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
@@ -66,9 +63,6 @@ internal static class AdminUiBuilder
                 .WithEnvironment(context => context.EnvironmentVariables["STORAGE_EMULATOR_HOST"] = storageEndpoint.Property(EndpointProperty.Url))
                 .WaitFor(storage)
                 .WithHttpHealthCheck("/flags");
-            // The editor seeds flags.json before becoming healthy; flagd exits if it is missing.
-            flagd.WaitFor(resource);
-            return resource.GetEndpoint("http");
         }
     }
 }

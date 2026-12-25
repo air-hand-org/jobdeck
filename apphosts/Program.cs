@@ -89,7 +89,8 @@ var jobApiGrpcEndpoint = new JobAPIBuilder(
     )
     ;
 
-var flagd = AdminUiBuilder.AddAdminUiWithFlagd(builder, repoRoot, $"v{production.Images["admin-ui"].Version}", useLocal, useVolumes);
+var flagSource = AdminUiBuilder.AddAdminUi(builder, repoRoot, $"v{production.Images["admin-ui"].Version}", useLocal, useVolumes);
+var flagd = new FlagdBuilder(builder, flagSource).Build("demo-flagd");
 
 var demoContainerEndpoint = new DemoBuilder(
     builder: builder,
