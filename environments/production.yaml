@@ -21,7 +21,7 @@ images:
     repository: jobdeck-admin-ui
     name: admin-ui
   demo:
-    version: 1.5.1
+    version: 1.6.0
     repository: jobdeck-demo
     name: demo
   job-api:
