@@ -1,14 +1,21 @@
 # Production feature flags
 
-`flags.json` is the shared production document for admin-ui and service evaluators. Demo is the first reader, not the owner. The initial file contains only the demo flag. Never use the seed to update a live document: preserve unrelated keys and metadata. Restoring a generation rolls back **all** flags; to undo one change, edit only that key in the current version.
+The live GCS `flags.json` is the source of truth for admin-ui and service evaluators. Demo is the first reader, not the owner. Never sync the local development example or add missing keys automatically in production. Preserve unrelated keys and metadata. Restoring a generation rolls back **all** flags; to undo one change, edit only that key in the current version.
 
 Until admin-ui is deployed, only the designated project administrator should run these commands. Before first use, check inherited project and bucket IAM for other object writers, including basic roles and group membership. Stop if any unapproved writer has access. Bootstrap grants no writer and does not manage the live object.
 
-From this directory, set `PROJECT` to the production project ID and initialize once after bootstrap Apply:
+After bootstrap Apply, use a private temporary directory. Set `PROJECT` to the production project ID and `ADMIN_UI` to the jobdeck-admin-ui checkout at the release pinned in `environments/production.yaml`. Select only the approved initial key from its local example. Stop on any error and inspect the output before uploading it once:
+
+```sh
+jq -e --arg key demo-hello-enabled '
+  .flags[$key] | select(.state == "ENABLED" and .defaultVariant == "off" and .variants.off == false)
+  | {flags: {($key): .}}
+' "${ADMIN_UI:?}/flags.example.json" > initial.json
+```
 
 ```sh
 uri="gs://${PROJECT:?}-feature-flags/flags.json"
-gcloud storage cp flags.json "$uri" --content-type=application/json --if-generation-match=0
+gcloud storage cp initial.json "$uri" --content-type=application/json --if-generation-match=0
 ```
 
 For an update, capture the generation **before** editing. Work in a private temporary directory. Review the complete diff and validate the flag document before publishing.
