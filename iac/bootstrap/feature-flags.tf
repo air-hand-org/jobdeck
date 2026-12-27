@@ -1,6 +1,7 @@
-resource "google_storage_bucket" "demo_flags" {
+# One document for admin-ui and all participating services.
+resource "google_storage_bucket" "feature_flags" {
   project                     = var.project_id
-  name                        = "${var.project_id}-demo-flags"
+  name                        = "${var.project_id}-feature-flags"
   location                    = var.region
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"
@@ -26,13 +27,13 @@ resource "google_storage_bucket" "demo_flags" {
 }
 
 resource "google_storage_bucket_iam_member" "demo_flags_reader" {
-  bucket = google_storage_bucket.demo_flags.name
+  bucket = google_storage_bucket.feature_flags.name
   role   = "roles/storage.objectViewer"
   member = "serviceAccount:${google_service_account.runtime["demo"].email}"
 
   condition {
-    title      = "Read only the demo flag document"
-    expression = "resource.name == 'projects/_/buckets/${google_storage_bucket.demo_flags.name}/objects/flags.json'"
+    title      = "Read only the shared flag document"
+    expression = "resource.name == 'projects/_/buckets/${google_storage_bucket.feature_flags.name}/objects/flags.json'"
   }
 }
 
