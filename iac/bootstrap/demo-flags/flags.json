@@ -1,0 +1,12 @@
+{
+  "flags": {
+    "demo-hello-enabled": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off"
+    }
+  }
+}
