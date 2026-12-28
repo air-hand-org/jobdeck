@@ -13,7 +13,7 @@ locals {
     { name = "wasm_assets_transfer_size", title = "WASM asset transfer size", unit = "By" },
     { name = "wasm_assets_cache_hit_ratio", title = "WASM asset cache hit ratio", unit = "1" },
   ]
-  browser_rum_selectors = "monitored_resource=\"prometheus_target\",project_id=\"${var.project_id}\",location=\"${var.region}\",job=\"jobdeck-ui\""
+  browser_rum_selectors = "project_id=\"${var.project_id}\",location=\"${var.region}\",job=\"jobdeck-ui\""
   browser_rum_series    = [for metric in local.browser_rum_metrics : "jobdeck_browser_${metric.name}"]
   browser_rum_count = [for series in local.browser_rum_series :
     "sum by (page, auth, cache) (increase(${series}_count{${local.browser_rum_selectors}}[30m]))"
