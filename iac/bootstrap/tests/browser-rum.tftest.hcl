@@ -19,12 +19,17 @@ run "browser_rum_dashboard" {
   }
 
   assert {
-    condition = alltrue([for tile in local.browser_rum_tiles : alltrue([
-      for series in tile.widget.xyChart.dataSets :
-      strcontains(series.timeSeriesQuery.prometheusQuery, "page, auth, cache") &&
-      strcontains(series.timeSeriesQuery.prometheusQuery, "job=\"jobdeck-ui\"")
-    ])])
-    error_message = "All queries must be restricted to the UI and retain page, authentication and cache categories."
+    condition = alltrue(flatten([
+      for tile in jsondecode(google_monitoring_dashboard.browser_rum.dashboard_json).mosaicLayout.tiles : [
+        for series in try(tile.widget.xyChart.dataSets, []) :
+        strcontains(series.timeSeriesQuery.prometheusQuery, "page, auth, cache") &&
+        strcontains(series.timeSeriesQuery.prometheusQuery, "project_id=\"${var.project_id}\"") &&
+        strcontains(series.timeSeriesQuery.prometheusQuery, "location=\"${var.region}\"") &&
+        strcontains(series.timeSeriesQuery.prometheusQuery, "job=\"jobdeck-ui\"") &&
+        !strcontains(series.timeSeriesQuery.prometheusQuery, "monitored_resource")
+      ]
+    ]))
+    error_message = "Every RUM series must filter by project, location and UI job without an explicit monitored_resource matcher, and retain page, authentication and cache categories."
   }
 
   assert {
