@@ -109,12 +109,17 @@ resource "google_cloud_run_v2_service" "ui" {
 
       env {
         name  = "OTEL_COLLECTOR_CONFIG"
-        value = local.otel_collector_config
+        value = local.otel_ui_config
       }
 
       env {
         name  = "GOOGLE_CLOUD_PROJECT"
         value = var.project_id
+      }
+
+      env {
+        name  = "GOOGLE_CLOUD_REGION"
+        value = var.region
       }
 
       resources {
