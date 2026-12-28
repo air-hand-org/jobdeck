@@ -83,6 +83,11 @@ jobs:
         run: |
           cd "iac/${TOFU_ROOT}"
           tofu validate -no-color
+      - name: Test OpenTofu
+        if: ${{ inputs.command == 'plan' }}
+        run: |
+          cd "iac/${TOFU_ROOT}"
+          tofu test -no-color
       - name: Plan
         env:
           # tfcmt uses the workflow token to update the PR comment and labels.
