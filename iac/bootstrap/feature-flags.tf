@@ -26,6 +26,27 @@ resource "google_storage_bucket" "feature_flags" {
   }
 }
 
+resource "google_storage_bucket_object" "feature_flags" {
+  bucket       = google_storage_bucket.feature_flags.name
+  name         = "flags.json"
+  content_type = "application/json"
+  content = jsonencode({
+    flags = {
+      "demo-hello-enabled" = {
+        state          = "ENABLED"
+        variants       = { on = true, off = false }
+        defaultVariant = "off"
+      }
+    }
+  })
+
+  # Bootstrap creates the document; operators own its contents and metadata.
+  lifecycle {
+    ignore_changes  = all
+    prevent_destroy = true
+  }
+}
+
 resource "google_storage_bucket_iam_member" "demo_flags_reader" {
   bucket = google_storage_bucket.feature_flags.name
   role   = "roles/storage.objectViewer"
