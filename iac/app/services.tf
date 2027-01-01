@@ -18,8 +18,23 @@ resource "google_cloud_run_v2_service" "demo" {
     }
 
     containers {
-      name  = "demo"
-      image = local.images.demo
+      name       = "demo"
+      image      = local.images.demo
+      depends_on = ["flagd"]
+
+      env {
+        name  = "FLAGD_HOST"
+        value = "localhost"
+      }
+      env {
+        name  = "FLAGD_PORT"
+        value = "8013"
+      }
+
+      resources {
+        cpu_idle = true
+        limits   = { cpu = "1", memory = "512Mi" }
+      }
 
       ports {
         container_port = 8080
@@ -32,6 +47,27 @@ resource "google_cloud_run_v2_service" "demo" {
         }
         failure_threshold = 30
         period_seconds    = 1
+        timeout_seconds   = 1
+      }
+    }
+
+    containers {
+      name  = "flagd"
+      image = "ghcr.io/open-feature/flagd:v0.19.0"
+      args  = ["start", "--uri", "gs://${var.project_id}-feature-flags/flags.json"]
+
+      resources {
+        cpu_idle = true
+        limits   = { cpu = "1", memory = "256Mi" }
+      }
+
+      startup_probe {
+        http_get {
+          path = "/readyz"
+          port = 8014
+        }
+        failure_threshold = 30
+        period_seconds    = 2
         timeout_seconds   = 1
       }
     }
