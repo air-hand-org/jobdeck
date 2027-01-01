@@ -53,7 +53,7 @@ resource "google_cloud_run_v2_service" "demo" {
 
     containers {
       name  = "flagd"
-      image = "ghcr.io/open-feature/flagd:v0.19.0"
+      image = "${local.production.registry}/ghcr/open-feature/flagd:v0.19.0"
       args  = ["start", "--uri", "gs://${var.project_id}-feature-flags/flags.json"]
 
       resources {
